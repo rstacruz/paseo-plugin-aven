@@ -1,0 +1,10 @@
+{
+  "id": "paseo-aven",
+  "name": "Aven",
+  "description": "Browse Aven tasks from Paseo.",
+  "license": "MIT",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.22.4"
+  }
+}
