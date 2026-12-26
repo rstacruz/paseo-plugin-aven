@@ -17,7 +17,6 @@ export interface RowCueContext {
   readonly today: string;
 }
 
-/** Native Aven reason cues only: conflict, stale, blocked, arrived, deferred, due. */
 export function buildRowCues(task: Task, context: RowCueContext) {
   if (task.isEpic || isTerminal(task)) return [];
   const meta = queueMeta(task, context);

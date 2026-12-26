@@ -8,7 +8,6 @@ import {
 } from "./queue";
 import { isOpenStatus, type Project, type Task, type TaskPriority, type TaskStatus } from "./types";
 
-/** Snapshot tasks plus an optional deleted flag for callers that filter raw rows. */
 export type ViewTask = Task & { deleted?: boolean };
 
 export const VIEW_IDS = [
@@ -330,11 +329,8 @@ export interface ViewContext extends QueueContext {
 }
 
 export interface ViewFilterOptions extends ViewContext {
-  /** Search needle across ref, title, labels, metadata, project, epic, notes, attachments. */
   readonly search?: string;
-  /** Hidden project keys or ids. Empty or omitted means every project is visible. */
   readonly hiddenProjects?: Iterable<string> | ReadonlySet<string>;
-  /** Extra filter for future facets (label, priority, metadata). */
   readonly include?: (task: Task) => boolean;
   readonly nowSeconds?: number;
   readonly today?: string;
@@ -416,7 +412,6 @@ export function matchesSearch(task: Task, query: string, epic?: Task | null) {
   return searchText(task, epic).includes(needle);
 }
 
-/** Aven view filter semantics; deleted and deferred rows follow queue rules. */
 export function matchesView(task: ViewTask, view: ViewId, context: QueueContext = {}) {
   if (task.deleted === true) return false;
   const nowSeconds = context.nowSeconds ?? Math.floor(Date.now() / 1000);
@@ -496,7 +491,6 @@ export function countTasks(
   return count;
 }
 
-/** Counts for every tab and More menu item; respects search, project filter and include. */
 export function viewCounts(
   tasks: readonly ViewTask[],
   options: ViewFilterOptions = {},
@@ -641,7 +635,6 @@ function comparatorFor(sort: Exclude<SortId, "queue">) {
   }
 }
 
-/** Sort rows: Queue order (Aven bands + attention score; terminals newest first) or a flat order. */
 export function sortTasks<T extends ViewTask>(
   tasks: readonly T[],
   sort: SortId = DEFAULT_SORT_ID,
@@ -714,7 +707,7 @@ function compareEpicSections(
   return compareId(a.epic, b.epic);
 }
 
-/** Group already-filtered, already-sorted rows into display sections. */
+/** Group already-filtered, already-sorted rows into display sections */
 export function groupTasks<T extends ViewTask>(
   tasks: readonly T[],
   group: GroupId,
@@ -855,7 +848,6 @@ export function groupTasks<T extends ViewTask>(
     return sections;
   }
 
-  // group === "project"
   const buckets = new Map<string, T[]>();
   for (const task of flat) {
     const bucket = buckets.get(task.projectId);
@@ -897,7 +889,7 @@ export interface ListOptions extends ViewFilterOptions {
   readonly projects?: readonly Project[];
 }
 
-/** Filter, sort and group snapshot tasks for the active view. */
+/** Filter, sort and group snapshot tasks for the active view */
 export function buildSections<T extends ViewTask>(
   tasks: readonly T[],
   options: ListOptions,
@@ -924,7 +916,7 @@ export interface EpicRollup {
   readonly canceled: number;
 }
 
-/** Child rollup counts per epic id, over the snapshot's tasks. */
+/** Child rollup counts per epic id, over the snapshot's tasks */
 export function epicRollups(tasks: readonly ViewTask[]) {
   const rollups = new Map<string, { total: number; open: number; done: number; canceled: number }>();
   for (const task of tasks) {

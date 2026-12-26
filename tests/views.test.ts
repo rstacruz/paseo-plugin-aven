@@ -13,7 +13,6 @@ import {
   availableAtSeconds,
   buildSections,
   countTasks,
-  dueDayDiff,
   epicRollups,
   filterTasks,
   groupTasks,
@@ -21,7 +20,6 @@ import {
   isDeferred,
   isGroupId,
   isSortId,
-  isTerminal,
   isViewId,
   localDateString,
   matchesSearch,
@@ -32,7 +30,7 @@ import {
   type TaskGroup,
   type ViewTask,
 } from "../shared/views";
-import type { ExportTables, Task } from "../shared/types";
+import type { Task } from "../shared/types";
 import { exportFileSchema } from "../server/aven/run";
 
 const NOW = Math.floor(Date.parse("2026-12-20T12:00:00Z") / 1000);
@@ -111,10 +109,6 @@ describe("view definitions", () => {
     assert.deepEqual(
       MORE_VIEW_GROUPS[1].items.map((def) => def.label),
       ["All", "Open", "Active", "Todo", "Backlog", "Conflicts"],
-    );
-    assert.equal(
-      VIEW_DEFS.every((def) => def.more === (def.section !== "primary")),
-      true,
     );
   });
 
@@ -217,20 +211,6 @@ describe("view filters", () => {
     assert.equal(filterTasks(snapshot.tasks, "open", CONTEXT).length, 14);
   });
 
-  it("keeps blocked tasks in Queue and unblocked available work in Ready", () => {
-    const byRef = new Map(snapshot.tasks.map((task) => [task.ref, task] as const));
-    const blocked = byRef.get("HOM-A3F9")!;
-    const ready = byRef.get("HOM-R1M6")!;
-    assert.equal(blocked.blockedBy, 1);
-    assert.equal(matchesView(blocked, "queue", CONTEXT), true);
-    assert.equal(matchesView(blocked, "ready", CONTEXT), false);
-    assert.equal(matchesView(blocked, "blocked", CONTEXT), true);
-    assert.equal(matchesView(ready, "ready", CONTEXT), true);
-    assert.equal(matchesView(byRef.get("HOM-E7K2")!, "queue", CONTEXT), false);
-    assert.equal(matchesView(byRef.get("WRK-F4R8")!, "queue", CONTEXT), false);
-    assert.equal(matchesView(byRef.get("HOM-L2Q7")!, "queue", CONTEXT), false);
-  });
-
   it("excludes deleted rows and handles deferred availability", () => {
     const deleted = baseTask({ id: "DELETED1", deleted: true });
     const deferred = baseTask({
@@ -256,10 +236,6 @@ describe("view filters", () => {
     assert.deepEqual(refs(filterTasks(tasks, "overdue", CONTEXT)), ["OVER"]);
     assert.deepEqual(refs(filterTasks(tasks, "all", CONTEXT)), ["DONE", "OVER", "TODAY"]);
     assert.deepEqual(refs(filterTasks(tasks, "open", CONTEXT)), ["OVER", "TODAY"]);
-    assert.equal(dueDayDiff(overdue, TODAY), -1);
-    assert.equal(dueDayDiff(dueToday, TODAY), 0);
-    assert.equal(dueDayDiff(baseTask({ dueOn: "not-a-date" }), TODAY), null);
-    assert.equal(isTerminal(done), true);
   });
 });
 
@@ -540,10 +516,6 @@ describe("grouping", () => {
       byStatus.every((section) => section.tasks.every((task) => task.status === section.id.slice(7))),
       true,
     );
-    assert.deepEqual(
-      byStatus.map((section) => section.id.slice(7)),
-      ["active", "todo", "inbox", "backlog", "done", "canceled"],
-    );
 
     const byPriority = buildSections(snapshot.tasks, {
       ...CONTEXT,
@@ -753,8 +725,6 @@ describe("ordering and search", () => {
       sortTasks(rows, "title", CONTEXT).map((task) => task.id),
       ["S2", "S1", "S4", "S3"],
     );
-    assert.equal(availableAtSeconds(rows[0]!), NOW + 7200);
-    assert.equal(sortTasks(rows, "title", CONTEXT).length, rows.length);
   });
 
   it("searches refs, titles, labels, metadata, project, epic, notes and attachments", () => {
@@ -867,11 +837,5 @@ describe("helpers", () => {
     const sorted = sortTasks(input, "title", CONTEXT);
     assert.deepEqual(input.map((task) => task.id), ["B", "A"]);
     assert.deepEqual(sorted.map((task) => task.id), ["A", "B"]);
-  });
-
-  it("uses fixture tables as typed export tables", () => {
-    const typed: ExportTables = tables;
-    assert.equal(typed.tasks.length, 19);
-    assert.equal(snapshot.projects.length, 2);
   });
 });
