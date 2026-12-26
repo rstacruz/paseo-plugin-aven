@@ -91,8 +91,20 @@ export function StartAgentDialog({
   let matchHint = "";
   if (dialog.avenProject !== null) {
     const avenName = dialog.avenProject.name || dialog.avenProject.key;
+    const mappingHint = `add a mapping with aven project path add ${dialog.avenProject.key} <path>`;
     if (dialog.matchCount === 0) {
-      matchHint = `No Paseo project matches “${avenName}”. Pick one below or add a mapping with aven project path add.`;
+      if (dialog.projects.length === 0) {
+        matchHint = `No Paseo project matches “${avenName}”. Add a mapping with aven project path add ${dialog.avenProject.key} <path>.`;
+      } else if (dialog.projects.length === 1) {
+        const chosen = dialog.usingDefaultProject
+          ? "Using your default Paseo project."
+          : "Using the available Paseo project.";
+        matchHint = `No Paseo project matches “${avenName}”. ${chosen} Add a mapping with aven project path add ${dialog.avenProject.key} <path>.`;
+      } else if (dialog.usingDefaultProject) {
+        matchHint = `No Paseo project matches “${avenName}”. Using your default Paseo project; pick another below, or ${mappingHint}.`;
+      } else {
+        matchHint = `No Paseo project matches “${avenName}”. Pick one below, or ${mappingHint}.`;
+      }
     } else if (dialog.matchCount > 1) {
       matchHint = `Several Aven paths map to ${avenName}; pick the target below.`;
     } else {

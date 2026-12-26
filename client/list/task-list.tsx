@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { ScrollView } from "@getpaseo/plugin/client/ui";
-import { useMemo } from "react";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Task } from "../../shared/types";
 import {
@@ -30,29 +30,55 @@ function SectionHeader({
   theme,
   compact,
   tokens,
+  collapsed,
+  onToggle,
   onSelectTask,
 }: {
   readonly section: TaskGroup;
   readonly theme: PluginTheme;
   readonly compact: boolean;
   readonly tokens: AvenTokens;
+  readonly collapsed: boolean;
+  onToggle(): void;
   onSelectTask?(task: Task): void;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   if (section.kind === "flat" || section.label.length === 0) return null;
   const countLabel = `${section.tasks.length} ${section.tasks.length === 1 ? "task" : "tasks"}`;
+  const chevron = (
+    <Icon
+      name={collapsed ? "ChevronRight" : "ChevronDown"}
+      size={12}
+      color={tokens.faint}
+    />
+  );
 
   if (section.kind === "epic" && section.epic) {
     const epic = section.epic;
     const meta = compact ? countLabel : `${countLabel} · ${epic.ref}`;
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Epic ${epic.ref} ${epic.title}`}
-        onPress={onSelectTask === undefined ? undefined : () => onSelectTask(epic)}
-        style={({ pressed }) => [styles.groupHead, pressed && styles.groupHeadPressed]}
-      >
-        <View style={styles.epicPill}>
+      <View style={[styles.groupHead, collapsed && styles.groupHeadCollapsed]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={collapsed ? `Expand ${epic.title}` : `Collapse ${epic.title}`}
+          accessibilityState={{ expanded: !collapsed }}
+          onPress={onToggle}
+          style={({ pressed }) => [
+            styles.groupToggle,
+            pressed && styles.groupTogglePressed,
+          ]}
+        >
+          {chevron}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Epic ${epic.ref} ${epic.title}`}
+          onPress={onSelectTask === undefined ? undefined : () => onSelectTask(epic)}
+          style={({ pressed }) => [
+            styles.epicPill,
+            pressed && styles.epicPillPressed,
+          ]}
+        >
           <View style={styles.epicPillTag}>
             <Text style={styles.epicPillTagText}>{epic.tags[0] ?? "EPIC"}</Text>
           </View>
@@ -61,23 +87,45 @@ function SectionHeader({
               {epic.title}
             </Text>
           </View>
-        </View>
+        </Pressable>
         <Text style={styles.groupMeta}>{meta}</Text>
-      </Pressable>
+      </View>
     );
   }
 
   if (section.kind === "no-epic") {
     return (
-      <View style={styles.groupHead}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`No epic, ${countLabel}`}
+        accessibilityState={{ expanded: !collapsed }}
+        onPress={onToggle}
+        style={({ pressed }) => [
+          styles.groupHead,
+          collapsed && styles.groupHeadCollapsed,
+          pressed && styles.groupHeadPressed,
+        ]}
+      >
+        {chevron}
         <Text style={styles.noEpic}>No epic</Text>
         <Text style={styles.groupMeta}>{countLabel}</Text>
-      </View>
+      </Pressable>
     );
   }
 
   return (
-    <View style={styles.groupHead}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${section.label}, ${countLabel}`}
+      accessibilityState={{ expanded: !collapsed }}
+      onPress={onToggle}
+      style={({ pressed }) => [
+        styles.groupHead,
+        collapsed && styles.groupHeadCollapsed,
+        pressed && styles.groupHeadPressed,
+      ]}
+    >
+      {chevron}
       {section.project !== undefined ? (
         <View
           style={[
@@ -90,7 +138,7 @@ function SectionHeader({
         {section.label}
       </Text>
       <Text style={styles.groupCount}>{section.tasks.length}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -108,6 +156,16 @@ export function AvenTaskList({
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const today = useMemo(() => localDateString(nowSeconds), [nowSeconds]);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+
+  const toggleSection = (id: string) => {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
     <ScrollView
@@ -133,22 +191,26 @@ export function AvenTaskList({
               theme={theme}
               compact={compact}
               tokens={tokens}
+              collapsed={collapsed.has(section.id)}
+              onToggle={() => toggleSection(section.id)}
               onSelectTask={onSelectTask}
             />
-            {section.tasks.map((task, index) => (
-              <TaskRow
-                key={task.id}
-                theme={theme}
-                compact={compact}
-                task={task}
-                rollup={rollups.get(task.id)}
-                nowSeconds={nowSeconds}
-                today={today}
-                selected={selectedRef === task.id}
-                first={index === 0}
-                onPress={onSelectTask}
-              />
-            ))}
+            {collapsed.has(section.id)
+              ? null
+              : section.tasks.map((task, index) => (
+                  <TaskRow
+                    key={task.id}
+                    theme={theme}
+                    compact={compact}
+                    task={task}
+                    rollup={rollups.get(task.id)}
+                    nowSeconds={nowSeconds}
+                    today={today}
+                    selected={selectedRef === task.id}
+                    first={index === 0}
+                    onPress={onSelectTask}
+                  />
+                ))}
           </View>
         ))
       )}

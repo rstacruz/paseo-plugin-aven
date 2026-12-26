@@ -21,7 +21,7 @@ export function AvenTaskTimelineCard({
       accessibilityLabel={`Aven task ${ref}: ${title}`}
       style={{
         borderWidth: 1,
-        borderColor: tokens.line2,
+        borderColor: tokens.line,
         borderRadius: 10,
         backgroundColor: tokens.panel,
         paddingHorizontal: compact ? 10 : 12,

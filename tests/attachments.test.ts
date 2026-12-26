@@ -17,6 +17,7 @@ import {
   attachmentDataUri,
   attachmentDimensionsLabel,
   attachmentDisplayName,
+  attachmentPreviewKey,
   formatAttachmentMeta,
   isImageAttachment,
 } from "../client/detail/format";
@@ -130,7 +131,22 @@ describe("attachment RPC contract", () => {
       avenAttachmentInputSchema.parse({ attachmentId: " ATT0000000000001 " }),
       { attachmentId: "ATT0000000000001" },
     );
+    assert.deepEqual(
+      avenAttachmentInputSchema.parse({
+        attachmentId: "ATT0000000000001",
+        workspace: " work ",
+        allowNonImage: true,
+      }),
+      {
+        attachmentId: "ATT0000000000001",
+        workspace: "work",
+        allowNonImage: true,
+      },
+    );
     assert.throws(() => avenAttachmentInputSchema.parse({ attachmentId: "   " }));
+    assert.throws(() =>
+      avenAttachmentInputSchema.parse({ attachmentId: "ATT0000000000001", workspace: " " }),
+    );
     const payload = avenAttachmentPayloadSchema.parse({
       encoding: "base64",
       mimeType: "image/png",
@@ -170,6 +186,15 @@ describe("attachment helpers", () => {
     assert.equal(
       attachmentDataUri({ mimeType: "image/png", content: "abc" }),
       "data:image/png;base64,abc",
+    );
+    assert.equal(attachmentPreviewKey("ATT0000000000001"), "ATT0000000000001");
+    assert.equal(
+      attachmentPreviewKey("ATT0000000000001", "work"),
+      "work\u0000ATT0000000000001",
+    );
+    assert.notEqual(
+      attachmentPreviewKey("ATT0000000000001", "work"),
+      attachmentPreviewKey("ATT0000000000001", "home"),
     );
     assert.equal(
       formatAttachmentMeta({ mediaType: "application/pdf", byteSize: 248000, width: null, height: null }),
@@ -216,7 +241,7 @@ describe("attachment fetch", () => {
     assert.equal(result.sha256, pngSha);
   });
 
-  it("rejects non-image media types with a typed error", async () => {
+  it("rejects non-image media types unless allowNonImage is set", async () => {
     let calls = 0;
     const meta = await metaFile({ media_type: "application/pdf", filename: "quote.pdf" });
     const result = await fetchAttachmentImage("ATT0000000000001", {
@@ -228,6 +253,17 @@ describe("attachment fetch", () => {
     assert.ok(result.error instanceof AvenError);
     assert.equal(result.error.code, "unsupported-media");
     assert.match(result.error.message, /not an image/);
+
+    const file = await fetchAttachmentImage("ATT0000000000001", {
+      runner: writeRunner({ meta, onCall: () => calls++ }),
+      allowNonImage: true,
+    });
+    assert.equal(calls, 2);
+    assert.equal(file.ok, true);
+    if (!file.ok) return;
+    assert.equal(file.attachment.mimeType, "application/pdf");
+    assert.equal(file.attachment.content, pngBase64);
+    assert.equal(file.attachment.filename, "quote.pdf");
   });
 
   it("enforces the size cap from metadata and from the written file", async () => {
@@ -368,6 +404,23 @@ describe("attachment fetch", () => {
     assert.equal(args.length, 6);
     assert.deepEqual(await readdir(tempRoot), []);
   });
+
+  it("passes the selected workspace to aven attachment get", async () => {
+    const tempRoot = await mkdtemp(join(scratchRoot, "cli-workspace-"));
+    const { argsPath, env } = envForAttachment("success", {
+      FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE: "work",
+    });
+    const result = await fetchAttachmentImage("ATT0000000000001", {
+      env,
+      tempRoot,
+      workspace: " work ",
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    const args = JSON.parse(await readFileSync(argsPath, "utf8")) as string[];
+    assert.deepEqual(args.slice(6), ["--workspace", "work"]);
+    assert.deepEqual(await readdir(tempRoot), []);
+  });
 });
 
 describe("attachment cache", () => {
@@ -427,6 +480,36 @@ describe("attachment cache", () => {
     assert.deepEqual(await readdir(tempRoot), []);
   });
 
+  it("keeps caches separate per workspace and forwards workspace to the runner", async () => {
+    const tempRoot = await mkdtemp(join(scratchRoot, "workspace-cache-"));
+    const seen: (string | undefined)[] = [];
+    const service = new AvenAttachmentService({
+      tempRoot,
+      runner: async ({ attachmentId, outputPath, workspace }) => {
+        seen.push(workspace);
+        await writeFile(outputPath, pngBytes);
+        return runnerResult(
+          metadataJson({
+            attachment_id: attachmentId,
+            filename: `${workspace ?? "default"}.png`,
+          }),
+        );
+      },
+    });
+    const work = await service.fetch("ATT0000000000001", { workspace: "work" });
+    const home = await service.fetch("ATT0000000000001", { workspace: "home" });
+    const workAgain = await service.fetch("ATT0000000000001", { workspace: "work" });
+    assert.deepEqual(seen, ["work", "home"]);
+    assert.equal(work.ok, true);
+    assert.equal(home.ok, true);
+    assert.equal(workAgain.ok, true);
+    if (!work.ok || !home.ok || !workAgain.ok) return;
+    assert.equal(work.attachment.filename, "work.png");
+    assert.equal(home.attachment.filename, "home.png");
+    assert.equal(workAgain.attachment.filename, "work.png");
+    assert.deepEqual(await readdir(tempRoot), []);
+  });
+
   it("does not cache failures and retries on the next request", async () => {
     let calls = 0;
     const meta = await metaFile();
@@ -467,6 +550,7 @@ describe("aven attachment handler", () => {
       AVEN_BIN: process.env.AVEN_BIN,
       FAKE_AVEN_ATTACHMENT_MODE: process.env.FAKE_AVEN_ATTACHMENT_MODE,
       FAKE_AVEN_ATTACHMENT_META: process.env.FAKE_AVEN_ATTACHMENT_META,
+      FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE: process.env.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE,
     };
     process.env.AVEN_BIN = fakeBin;
     process.env.FAKE_AVEN_ATTACHMENT_MODE = "success";
@@ -481,13 +565,22 @@ describe("aven attachment handler", () => {
       assert.equal(payload.content, pngBase64);
       assert.equal(payload.width, 640);
 
-      const meta = await metaFile({ media_type: "application/pdf" });
+      const meta = await metaFile({ media_type: "application/pdf", filename: "quote.pdf" });
       process.env.FAKE_AVEN_ATTACHMENT_META = meta;
       await assert.rejects(
         handler({ attachmentId: "ATT0000000000002" }),
         (error: Error) =>
           error instanceof AvenError && error.code === "unsupported-media",
       );
+      process.env.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE = "work";
+      const file = await handler({
+        attachmentId: "ATT0000000000002",
+        workspace: "work",
+        allowNonImage: true,
+      });
+      assert.equal(file.mimeType, "application/pdf");
+      assert.equal(file.filename, "quote.pdf");
+      assert.equal(file.content, pngBase64);
     } finally {
       cleanup();
       if (previous.AVEN_BIN === undefined) delete process.env.AVEN_BIN;
@@ -501,6 +594,12 @@ describe("aven attachment handler", () => {
         delete process.env.FAKE_AVEN_ATTACHMENT_META;
       } else {
         process.env.FAKE_AVEN_ATTACHMENT_META = previous.FAKE_AVEN_ATTACHMENT_META;
+      }
+      if (previous.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE === undefined) {
+        delete process.env.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE;
+      } else {
+        process.env.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE =
+          previous.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE;
       }
     }
   });

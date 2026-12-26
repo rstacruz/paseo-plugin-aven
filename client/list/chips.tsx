@@ -30,9 +30,6 @@ export function TaskChips({
   const projectName = task.project || task.projectKey;
   const visibleLabels = task.labels.slice(0, 2);
   const extraLabels = task.labels.slice(2);
-  const metadata = Object.entries(task.metadata);
-  const firstMetadata = metadata[0];
-  const extraMetadata = metadata.slice(1);
   const imageLabel = `${imageCount} image ${imageCount === 1 ? "attachment" : "attachments"}`;
 
   return (
@@ -64,24 +61,6 @@ export function TaskChips({
           accessibilityLabel={`${extraLabels.length} more labels: ${extraLabels.join(", ")}`}
         >
           <Text style={[styles.chipText, styles.chipTagText]}>+{extraLabels.length}</Text>
-        </View>
-      ) : null}
-      {firstMetadata !== undefined ? (
-        <View
-          style={[styles.chip, styles.chipMeta]}
-          accessibilityLabel={`Metadata ${firstMetadata[0]}: ${firstMetadata[1]}`}
-        >
-          <Text style={[styles.chipText, styles.chipTagText]} numberOfLines={1}>
-            {firstMetadata[0]}: {firstMetadata[1]}
-          </Text>
-        </View>
-      ) : null}
-      {extraMetadata.length > 0 ? (
-        <View
-          style={styles.chip}
-          accessibilityLabel={`${extraMetadata.length} more metadata fields`}
-        >
-          <Text style={[styles.chipText, styles.chipTagText]}>+{extraMetadata.length}</Text>
         </View>
       ) : null}
       {task.isEpic ? (

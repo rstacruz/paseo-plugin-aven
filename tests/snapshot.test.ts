@@ -162,10 +162,11 @@ describe("snapshot cache", () => {
 describe("snapshot RPC contract", () => {
   it("validates input and output and builds a schema-valid snapshot", () => {
     assert.equal(avenSnapshot.name, "aven.snapshot");
-    assert.deepEqual(avenSnapshotInputSchema.parse({}), { force: false });
+    assert.deepEqual(avenSnapshotInputSchema.parse({}), { force: false, closedDays: 7 });
     assert.deepEqual(avenSnapshotInputSchema.parse({ workspace: " work ", force: true }), {
       workspace: "work",
       force: true,
+      closedDays: 7,
     });
     assert.throws(() => avenSnapshotInputSchema.parse({ workspace: "   " }));
 
@@ -197,6 +198,8 @@ describe("snapshot RPC contract", () => {
     try {
       assert.deepEqual(settings, ["display", "prompts", "launch"]);
       assert.equal(handlers.has("aven.snapshot"), true);
+      assert.equal(handlers.has("aven.workspaces"), true);
+      assert.equal(handlers.has("aven.watch"), true);
     } finally {
       cleanup();
     }

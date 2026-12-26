@@ -19,6 +19,7 @@ export function DetailBody({
   epicTask,
   issue,
   projectName,
+  workspace,
   loading,
   error,
   nowSeconds,
@@ -36,6 +37,7 @@ export function DetailBody({
   readonly epicTask: Task | null;
   readonly issue: AvenIssue | null;
   readonly projectName: string;
+  readonly workspace?: string;
   readonly loading: boolean;
   readonly error: string | null;
   readonly nowSeconds: number;
@@ -313,6 +315,7 @@ export function DetailBody({
                 theme={theme}
                 compact={compact}
                 attachments={data.attachments}
+                workspace={workspace}
                 onOpenPreview={onPreviewAttachment}
               />,
               data.attachments.length,

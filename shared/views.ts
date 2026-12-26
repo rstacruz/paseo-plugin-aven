@@ -11,8 +11,8 @@ import { isOpenStatus, type Project, type Task, type TaskPriority, type TaskStat
 export type ViewTask = Task & { deleted?: boolean };
 
 export const VIEW_IDS = [
-  "queue",
   "ready",
+  "queue",
   "inbox",
   "upcoming",
   "overdue",
@@ -38,24 +38,24 @@ export interface ViewDef {
   readonly about: string;
 }
 
-export const DEFAULT_VIEW_ID: ViewId = "queue";
+export const DEFAULT_VIEW_ID: ViewId = "ready";
 export const DEFAULT_GROUP_ID = "queue";
 export const DEFAULT_SORT_ID = "queue";
 
 export const VIEW_DEFS: readonly ViewDef[] = [
+  {
+    id: "ready",
+    label: "Ready",
+    section: "primary",
+    more: false,
+    about: "Unblocked and available, excluding Backlog",
+  },
   {
     id: "queue",
     label: "Queue",
     section: "primary",
     more: false,
     about: "Open tasks available now; Queue bands by default; excludes epics",
-  },
-  {
-    id: "ready",
-    label: "Ready",
-    section: "primary",
-    more: false,
-    about: "Unblocked and available, including Inbox and Backlog",
   },
   {
     id: "inbox",
@@ -424,7 +424,7 @@ export function matchesView(task: ViewTask, view: ViewId, context: QueueContext 
     case "queue":
       return visibleOpen && !task.isEpic;
     case "ready":
-      return visibleOpen && !task.isEpic && task.blockedBy === 0;
+      return visibleOpen && !task.isEpic && task.status !== "backlog" && task.blockedBy === 0;
     case "inbox":
       return visibleOpen && !task.isEpic && task.status === "inbox";
     case "upcoming":

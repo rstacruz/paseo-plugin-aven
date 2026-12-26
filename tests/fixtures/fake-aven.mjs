@@ -9,6 +9,13 @@ if (args[0] === "attachment" && args[1] === "get") {
   const id = args[2] ?? "";
   const outputIndex = args.indexOf("--output");
   const output = outputIndex >= 0 ? args[outputIndex + 1] : "";
+  const workspaceIndex = args.indexOf("--workspace");
+  const workspace = workspaceIndex >= 0 ? args[workspaceIndex + 1] ?? "" : "";
+  const requiredWorkspace = process.env.FAKE_AVEN_ATTACHMENT_REQUIRE_WORKSPACE;
+  if (requiredWorkspace !== undefined && workspace !== requiredWorkspace) {
+    process.stderr.write(`error workspace-mismatch expected=${requiredWorkspace} got=${workspace}\n`);
+    process.exit(4);
+  }
   const mode = process.env.FAKE_AVEN_ATTACHMENT_MODE ?? "success";
   const pngFixture = new URL("./attachment.png", import.meta.url);
   const metaFixture = new URL("./attachment.json", import.meta.url);
@@ -52,6 +59,19 @@ if (args[0] === "attachment" && args[1] === "get") {
     if (output) copyFileSync(bytesPath ? new URL(bytesPath) : pngFixture, output);
     process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
   }
+} else if (args[0] === "workspace") {
+  if (args[1] === "list") {
+    if (process.env.FAKE_AVEN_WORKSPACES_MODE === "fail") {
+      process.stderr.write("error workspace-list-failed\n");
+      process.exit(2);
+    }
+    const raw = process.env.FAKE_AVEN_WORKSPACES;
+    const lines = raw ? JSON.parse(raw) : ['default name="default"'];
+    for (const line of lines) process.stdout.write(`${line}\n`);
+    process.exit(0);
+  }
+  process.stderr.write("error unknown-workspace-command\n");
+  process.exit(1);
 } else if (args[0] === "project") {
   if (args[1] === "path" && args[2] === "list") {
     if (process.env.FAKE_AVEN_PROJECT_PATHS_MODE === "fail") {
