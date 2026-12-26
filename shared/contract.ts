@@ -162,6 +162,7 @@ export const avenIssueAttachmentSchema = z.object({
   createdAt: z.string(),
   hasBlob: z.boolean(),
 });
+export type AvenIssueAttachment = z.output<typeof avenIssueAttachmentSchema>;
 
 export const avenIssueSchema = z.object({
   id: z.string(),
@@ -203,4 +204,26 @@ export const avenIssue = defineRpc({
   name: "aven.issue",
   input: avenIssueInputSchema,
   output: avenIssueSchema,
+});
+
+export const avenAttachmentPayloadSchema = z.object({
+  encoding: z.literal("base64"),
+  mimeType: z.string(),
+  content: z.string(),
+  filename: z.string().nullable().optional(),
+  altText: z.string().nullable().optional(),
+  width: z.number().int().nullable().optional(),
+  height: z.number().int().nullable().optional(),
+});
+export type AvenAttachmentPayload = z.output<typeof avenAttachmentPayloadSchema>;
+
+export const avenAttachmentInputSchema = z.object({
+  attachmentId: z.string().trim().min(1),
+});
+export type AvenAttachmentInput = z.output<typeof avenAttachmentInputSchema>;
+
+export const avenAttachment = defineRpc({
+  name: "aven.attachment",
+  input: avenAttachmentInputSchema,
+  output: avenAttachmentPayloadSchema,
 });

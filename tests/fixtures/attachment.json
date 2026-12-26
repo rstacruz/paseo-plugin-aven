@@ -1,0 +1,14 @@
+{
+  "attachment_id": "ATT0000000000001",
+  "task_id": "A3F9D2L7P4W8N6C1",
+  "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+  "byte_size": 70,
+  "media_type": "image/png",
+  "filename": "layout.png",
+  "alt_text": "Kitchen layout sketch",
+  "width": 640,
+  "height": 420,
+  "created_at": "2026-12-17T09:00:00Z",
+  "deleted": false,
+  "has_blob": true
+}
