@@ -24,6 +24,7 @@ import {
   launchSettingsSchema,
   promptsSettingsSchema,
 } from "../shared/settings";
+import { DEFAULT_CLOSED_DAYS } from "../shared/types";
 import {
   AVEN_DARK_TOKENS,
   AVEN_LIGHT_TOKENS,
@@ -63,6 +64,7 @@ describe("settings", () => {
   it("defaults display preferences to the queue view", () => {
     assert.deepEqual(DEFAULT_AVEN_DISPLAY_SETTINGS, {
       workspace: null,
+      closedDays: DEFAULT_CLOSED_DAYS,
       hiddenProjects: [],
       view: DEFAULT_VIEW,
       group: DEFAULT_GROUP,
@@ -103,6 +105,7 @@ describe("settings", () => {
       modeId: null,
       thinkingOptionId: null,
       isolation: null,
+      defaultProjectId: null,
     });
     assert.equal(launchSettingsSchema.parse({ isolation: "worktree" }).isolation, "worktree");
     assert.throws(() => launchSettingsSchema.parse({ isolation: "docker" }));

@@ -1,8 +1,14 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
-import { useRpc, useSettings } from "@getpaseo/plugin/client";
+import { useRpc, useSettings, useSubscription } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { avenSnapshot, type AvenIssue, type AvenSnapshot, type AvenStartAgent } from "../../shared/contract";
+import {
+  avenSnapshot,
+  avenWatch,
+  type AvenIssue,
+  type AvenSnapshot,
+  type AvenStartAgent,
+} from "../../shared/contract";
 import {
   hiddenProjectList,
   projectTaskCounts,
@@ -11,7 +17,7 @@ import {
 } from "../../shared/filter";
 import { SCREEN_IDS } from "../../shared/routes";
 import { avenDisplaySettings } from "../../shared/settings";
-import type { Task } from "../../shared/types";
+import { DEFAULT_CLOSED_DAYS, type Task } from "../../shared/types";
 import {
   buildSections,
   epicRollups,
@@ -75,6 +81,7 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
 
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
+  const loadingRef = useRef(false);
   const hydratedRef = useRef(false);
   const touchedRef = useRef(false);
 
@@ -200,6 +207,8 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const settingsSettled = settings.status !== "loading";
   const workspace =
     settings.status === "ready" ? settings.values.workspace ?? undefined : undefined;
+  const closedDays =
+    settings.status === "ready" ? settings.values.closedDays : DEFAULT_CLOSED_DAYS;
   const hiddenProjects =
     settings.status === "ready" ? settings.values.hiddenProjects : NO_HIDDEN_PROJECTS;
   const hiddenProjectSet = useMemo(() => new Set(hiddenProjects), [hiddenProjects]);
@@ -207,10 +216,11 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const load = useCallback(
     async (force: boolean, showRefreshing: boolean) => {
       const requestId = ++requestRef.current;
+      loadingRef.current = true;
       if (showRefreshing) setRefreshing(true);
       else setLoading(true);
       try {
-        const result = await fetchSnapshot({ workspace, force });
+        const result = await fetchSnapshot({ workspace, force, closedDays });
         if (!mountedRef.current || requestId !== requestRef.current) return;
         setSnapshot(result);
         setError(null);
@@ -219,19 +229,36 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
         if (!mountedRef.current || requestId !== requestRef.current) return;
         setError(avenErrorText(reason instanceof Error ? reason : String(reason)));
       } finally {
+        if (requestId === requestRef.current) loadingRef.current = false;
         if (mountedRef.current && requestId === requestRef.current) {
           setLoading(false);
           setRefreshing(false);
         }
       }
     },
-    [fetchSnapshot, workspace],
+    [closedDays, fetchSnapshot, workspace],
   );
 
   useEffect(() => {
     if (!settingsSettled) return;
     void load(false, false);
   }, [load, settingsSettled]);
+
+  const watchInput = useMemo(() => {
+    const input: { workspace?: string; closedDays: number } = { closedDays };
+    if (workspace !== undefined) input.workspace = workspace;
+    return input;
+  }, [closedDays, workspace]);
+
+  useSubscription(avenWatch, watchInput, (nextSnapshot) => {
+    if (!mountedRef.current || !settingsSettled || loadingRef.current) return;
+    if (snapshot !== null && snapshot.generatedAt > nextSnapshot.generatedAt) return;
+    setSnapshot(nextSnapshot);
+    setError(null);
+    setLoading(false);
+    setRefreshing(false);
+    setTick(Date.now());
+  });
 
   const nowMs = tick;
   const nowSeconds = Math.floor(nowMs / 1000);
@@ -337,9 +364,15 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const saveHiddenProjects = (next: ReadonlySet<string>) => {
     const current = settingsRef.current;
     if (current.status !== "ready") return;
+    const pending = pendingSaveRef.current;
+    pendingSaveRef.current = null;
     void current
       .save(
-        { ...current.values, hiddenProjects: hiddenProjectList(next) },
+        {
+          ...current.values,
+          ...(pending ?? {}),
+          hiddenProjects: hiddenProjectList(next),
+        },
         current.revision,
       )
       .then((saved) => {
@@ -362,8 +395,13 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     setDebouncedQuery("");
     const current = settingsRef.current;
     if (hiddenProjects.length > 0 && current.status === "ready") {
+      const pending = pendingSaveRef.current;
+      pendingSaveRef.current = null;
       void current
-        .save({ ...current.values, hiddenProjects: [] }, current.revision)
+        .save(
+          { ...current.values, ...(pending ?? {}), hiddenProjects: [] },
+          current.revision,
+        )
         .then((saved) => {
           if (!saved) void current.reload();
         });
