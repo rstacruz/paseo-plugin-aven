@@ -4,6 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { avenSnapshot, type AvenSnapshot } from "../../shared/contract";
 import { SCREEN_IDS } from "../../shared/routes";
+import {
+  hiddenProjectList,
+  projectFilterSummary,
+  projectTaskCounts,
+  selectNoProjects,
+  toggleHiddenProject,
+} from "../../shared/filter";
 import { avenDisplaySettings } from "../../shared/settings";
 import {
   buildSections,
@@ -30,6 +37,17 @@ const CLOCK_TICK_MS = 30_000;
 const SEARCH_DEBOUNCE_MS = 150;
 const SAVE_DEBOUNCE_MS = 150;
 
+interface KeyTarget {
+  readonly addEventListener?: (
+    type: string,
+    listener: (event: { readonly key?: string }) => void,
+  ) => void;
+  readonly removeEventListener?: (
+    type: string,
+    listener: (event: { readonly key?: string }) => void,
+  ) => void;
+}
+
 function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const compact = layout.compact;
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
@@ -45,6 +63,7 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
   const [group, setGroup] = useState<GroupId>(DEFAULT_GROUP);
   const [sort, setSort] = useState<SortId>(DEFAULT_SORT);
+  const [hiddenProjects, setHiddenProjects] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
   const [tick, setTick] = useState(() => Date.now());
@@ -68,6 +87,8 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const savedView = settings.status === "ready" ? settings.values.view : null;
   const savedGroup = settings.status === "ready" ? settings.values.group : null;
   const savedSort = settings.status === "ready" ? settings.values.sort : null;
+  const savedHidden =
+    settings.status === "ready" ? settings.values.hiddenProjects : null;
   const savedRevision = settings.status === "ready" ? settings.revision : null;
 
   useEffect(() => {
@@ -76,18 +97,63 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     if (isViewId(savedView)) setView(savedView);
     if (savedGroup !== null && isGroupId(savedGroup)) setGroup(savedGroup);
     if (savedSort !== null && isSortId(savedSort)) setSort(savedSort);
-  }, [savedView, savedGroup, savedSort]);
+    if (savedHidden !== null) setHiddenProjects(new Set(savedHidden));
+  }, [savedView, savedGroup, savedSort, savedHidden]);
 
   useEffect(() => {
     if (settings.status !== "ready" || !hydratedRef.current) return;
     const values = settings.values;
-    if (values.view === view && values.group === group && values.sort === sort) return;
+    const savedHiddenProjects = values.hiddenProjects;
+    const sameHidden =
+      savedHiddenProjects.length === hiddenProjects.size &&
+      savedHiddenProjects.every((key) => hiddenProjects.has(key));
+    if (
+      values.view === view &&
+      values.group === group &&
+      values.sort === sort &&
+      sameHidden
+    ) {
+      return;
+    }
     const timer = setTimeout(() => {
       if (settings.status !== "ready") return;
-      void settings.save({ ...settings.values, view, group, sort }, settings.revision);
+      void settings.save(
+        {
+          ...settings.values,
+          view,
+          group,
+          sort,
+          hiddenProjects: hiddenProjectList(hiddenProjects),
+        },
+        settings.revision,
+      );
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [view, group, sort, savedView, savedGroup, savedSort, savedRevision, settings.status]);
+  }, [
+    view,
+    group,
+    sort,
+    hiddenProjects,
+    savedView,
+    savedGroup,
+    savedSort,
+    savedRevision,
+    settings.status,
+  ]);
+
+  useEffect(() => {
+    if (openMenu === null) return;
+    const target = globalThis as KeyTarget;
+    const addListener = target.addEventListener;
+    if (addListener === undefined) return;
+    const onKeyDown = (event: { readonly key?: string }) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    addListener.call(target, "keydown", onKeyDown);
+    return () => {
+      target.removeEventListener?.call(target, "keydown", onKeyDown);
+    };
+  }, [openMenu]);
 
   useEffect(() => {
     if (query.trim().length === 0) {
@@ -136,9 +202,10 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     () =>
       viewCounts(snapshot?.tasks ?? [], {
         search: debouncedQuery,
+        hiddenProjects,
         nowSeconds,
       }),
-    [snapshot, debouncedQuery, nowSeconds],
+    [snapshot, debouncedQuery, hiddenProjects, nowSeconds],
   );
 
   const sections = useMemo(
@@ -150,10 +217,22 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             group,
             sort,
             search: debouncedQuery,
+            hiddenProjects,
             projects: snapshot.projects,
             nowSeconds,
           }),
-    [snapshot, view, group, sort, debouncedQuery, nowSeconds],
+    [snapshot, view, group, sort, debouncedQuery, hiddenProjects, nowSeconds],
+  );
+
+  const projectCounts = useMemo(
+    () =>
+      snapshot === null
+        ? new Map<string, number>()
+        : projectTaskCounts(snapshot.tasks, view, {
+            search: debouncedQuery,
+            nowSeconds,
+          }),
+    [snapshot, view, debouncedQuery, nowSeconds],
   );
 
   const rollups = useMemo(
@@ -162,12 +241,25 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   );
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
-  const hasFilters = debouncedQuery.trim().length > 0;
+  const projectSummary = useMemo(
+    () => projectFilterSummary(snapshot?.projects ?? [], hiddenProjects),
+    [snapshot, hiddenProjects],
+  );
+  const hasFilters =
+    debouncedQuery.trim().length > 0 || projectSummary.hiddenCount > 0;
 
   const clearFilters = () => {
     setQuery("");
     setDebouncedQuery("");
+    setHiddenProjects(new Set<string>());
+    setOpenMenu(null);
   };
+  const toggleProject = (key: string) => {
+    setHiddenProjects((current) => toggleHiddenProject(current, key));
+  };
+  const showAllProjects = () => setHiddenProjects(new Set<string>());
+  const hideAllProjects = () =>
+    setHiddenProjects(selectNoProjects(snapshot?.projects ?? []));
 
   return (
     <View style={styles.screen}>
@@ -206,6 +298,12 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             counts={counts}
             query={query}
             onQueryChange={setQuery}
+            projects={snapshot?.projects ?? []}
+            hiddenProjects={hiddenProjects}
+            projectCounts={projectCounts}
+            onToggleProject={toggleProject}
+            onSelectAllProjects={showAllProjects}
+            onSelectNoneProjects={hideAllProjects}
             openMenu={openMenu}
             onOpenMenuChange={setOpenMenu}
           />
