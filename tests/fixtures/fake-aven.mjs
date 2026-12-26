@@ -52,6 +52,32 @@ if (args[0] === "attachment" && args[1] === "get") {
     if (output) copyFileSync(bytesPath ? new URL(bytesPath) : pngFixture, output);
     process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
   }
+} else if (args[0] === "project") {
+  if (args[1] === "path" && args[2] === "list") {
+    if (process.env.FAKE_AVEN_PROJECT_PATHS_MODE === "fail") {
+      process.stderr.write("error project-path-list-failed\n");
+      process.exit(2);
+    }
+    const key = args[3];
+    const rows = JSON.parse(process.env.FAKE_AVEN_PROJECT_PATHS ?? "[]");
+    for (const row of rows) {
+      if (key === undefined || row.project === key) {
+        process.stdout.write(`${row.project} path="${row.path}"\n`);
+      }
+    }
+    process.exit(0);
+  }
+  if (args[1] === "list") {
+    if (process.env.FAKE_AVEN_PROJECT_LIST_MODE === "fail") {
+      process.stderr.write("error project-list-failed\n");
+      process.exit(2);
+    }
+    const projects = JSON.parse(process.env.FAKE_AVEN_PROJECTS ?? "[]");
+    process.stdout.write(JSON.stringify(projects));
+    process.exit(0);
+  }
+  process.stderr.write("error unknown-project-command\n");
+  process.exit(1);
 } else if (args[0] === "show") {
   const showMode = process.env.FAKE_AVEN_SHOW_MODE ?? "success";
   if (showMode === "fail") {
