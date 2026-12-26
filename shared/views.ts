@@ -916,7 +916,7 @@ export interface EpicRollup {
   readonly canceled: number;
 }
 
-/** Child rollup counts per epic id, over the snapshot's tasks */
+/** Child rollup counts per epic id across the snapshot's tasks */
 export function epicRollups(tasks: readonly ViewTask[]) {
   const rollups = new Map<string, { total: number; open: number; done: number; canceled: number }>();
   for (const task of tasks) {

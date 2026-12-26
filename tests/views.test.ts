@@ -227,7 +227,7 @@ describe("view filters", () => {
     assert.equal(isAvailableNow(deferred, NOW), false);
   });
 
-  it("filters overdue and all views with late dates and closed tasks", () => {
+  it("filters Overdue and All views with late due dates and closed tasks", () => {
     const overdue = baseTask({ id: "OVER", status: "todo", dueOn: "2026-12-19" });
     const dueToday = baseTask({ id: "TODAY", status: "todo", dueOn: TODAY });
     const done = baseTask({ id: "DONE", status: "done", closedAt: "2026-12-18T00:00:00Z" });
@@ -326,7 +326,7 @@ describe("counts", () => {
     );
   });
 
-  it("threads include predicates through counts and filters", () => {
+  it("passes include predicates through counts and filters", () => {
     const options = {
       ...CONTEXT,
       include: (task: Task) => task.projectKey === "home",
@@ -345,7 +345,7 @@ describe("counts", () => {
 });
 
 describe("grouping", () => {
-  it("groups by Aven queue bands in order with labels and counts only", () => {
+  it("groups Aven queue bands in order with labels and no hint field", () => {
     const sections = buildSections(snapshot.tasks, {
       ...CONTEXT,
       view: "queue",
@@ -447,7 +447,7 @@ describe("grouping", () => {
     assert.equal(upcomingBucket(baseTask({ availableAt: null }), NOW), null);
   });
 
-  it("groups by epic with epic pill sections and No epic last", () => {
+  it("groups by epic into pill sections with No epic last", () => {
     const sections = buildSections(snapshot.tasks, {
       ...CONTEXT,
       view: "all",
