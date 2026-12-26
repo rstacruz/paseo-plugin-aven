@@ -1,11 +1,10 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
+import { AvenSearchField } from "../list/search-field";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
-
-const SEARCH_PLACEHOLDER = "Search title, ref, labels, metadata…";
 
 export interface AvenScreenHeaderProps {
   readonly theme: PluginTheme;
@@ -31,7 +30,7 @@ function AvenScreenHeader({
   refreshing = false,
 }: AvenScreenHeaderProps) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
-  const tokens = avenTokens(theme);
+  const tokens = useMemo(() => avenTokens(theme), [theme]);
   const refreshDisabled = onRefresh === undefined || refreshing;
 
   const brand = (
@@ -40,21 +39,6 @@ function AvenScreenHeader({
         <Icon name="Check" size={compact ? 12 : 15} color={tokens.logoCheck} />
       </View>
       <Text style={styles.brandTitle}>Aven</Text>
-    </View>
-  );
-
-  const search = (
-    <View style={styles.searchWrap}>
-      <TextInput
-        value={query}
-        onChangeText={onQueryChange}
-        placeholder={SEARCH_PLACEHOLDER}
-        placeholderTextColor={tokens.faint}
-        accessibilityLabel="Search tasks"
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={styles.searchInput}
-      />
     </View>
   );
 
@@ -104,7 +88,6 @@ function AvenScreenHeader({
           {refreshButton}
           {settingsButton}
         </View>
-        {search}
       </View>
     );
   }
@@ -113,7 +96,14 @@ function AvenScreenHeader({
     <View style={styles.header}>
       <View style={styles.headerRow}>
         {brand}
-        <View style={styles.searchColumn}>{search}</View>
+        <View style={styles.searchColumn}>
+          <AvenSearchField
+            theme={theme}
+            compact={compact}
+            value={query}
+            onChangeText={onQueryChange}
+          />
+        </View>
         <View style={styles.headerRight}>
           {asOf}
           {refreshButton}
