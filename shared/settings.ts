@@ -2,7 +2,7 @@ import { defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 import { DEFAULT_CLOSED_DAYS } from "./types";
 
-export const DEFAULT_VIEW = "queue";
+export const DEFAULT_VIEW = "ready";
 export const DEFAULT_GROUP = "queue";
 export const DEFAULT_SORT = "queue";
 

@@ -16,7 +16,7 @@ Settings are stored per Paseo host. They cover the Aven workspace, how many days
 
 ## Capabilities and limits
 
-The screen offers Queue, Ready, and Inbox tabs plus Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts under More. It supports grouping, sorting, search, a project filter, compact layouts, a resizable detail panel, a Markdown description and notes, an image gallery with lightbox, and an editable Start agent dialog with project matching, isolation, model, thinking, and permission-mode choices.
+The screen offers Ready, Queue, and Inbox tabs plus Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts under More. Ready shows unblocked available work excluding Backlog. Group headers collapse and expand. It supports grouping, sorting, search, a project filter, compact layouts, a resizable detail panel, a Markdown description and notes, an image gallery with lightbox, and an editable Start agent dialog with project matching, isolation, model, thinking, and permission-mode choices.
 
 The plugin does not write to Aven in this version. It never creates, edits, completes, or deletes tasks, notes, or attachments; the only writes are Paseo workspaces, agents, launch settings, and the timeline card. Attachment downloads share a 12 MiB limit; files over the limit report an error. Launch matching depends on Aven's project paths and Paseo project roots and normalizes `~` and real paths before comparing.
 

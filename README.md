@@ -37,7 +37,7 @@ No build step is defined; Paseo compiles `index.client.tsx` and `index.server.ts
 ## Features
 
 - **Screen and sidebar:** an Aven sidebar row with a trailing open-task count, and a screen with the Aven wordmark, search, "as of" time, Refresh, and the settings gear. The screen shows loading, empty, and error states with Retry.
-- **Views and queue:** Queue, Ready, and Inbox tabs; Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts under **⋯ More**. Queue bands mirror Aven Desktop's attention order (conflict, urgent, stale active, blocked, due, available, focus, medium priority, triage, later) and exclude epic containers. Group by Queue, Epic, Status, Priority, Project, or None; sort by queue attention, priority, due date, availability, created, updated, project, or title.
+- **Views and queue:** Ready, Queue, and Inbox tabs; Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts under **⋯ More**. Ready shows unblocked available work without Backlog. Queue bands mirror Aven Desktop's attention order (conflict, urgent, stale active, blocked, due, available, focus, medium priority, triage, later) and exclude epic containers. Group by Queue, Epic, Status, Priority, Project, or None; sort by queue attention, priority, due date, availability, created, updated, project, or title. Group headers can be collapsed and expanded.
 - **Rows:** priority and status glyphs, title, ref/project/labels/metadata chips, native reason cues (`Blocked by N`, `Conflict`, `Due today`, `Nd overdue`, `Deferred in …`), epic progress, image count, and relative updated age. Compact rows move chips below the title and keep age on the title line.
 - **Theme:** UI colours derive from the active Paseo host theme tokens (surface, border, foreground, accent, and status roles), preserving border alpha for tiered structural/control/selected/semantic edges; project colours stay fixed from Aven Desktop's 14-colour palette.
 - **Project filter:** All/None, search, checkbox rows with per-project counts, hidden-set persistence, and project colours hashed from Aven Desktop's fixed 14-colour palette.
@@ -71,7 +71,7 @@ Settings are host-scoped documents registered with `defineSettings` and read/wri
 | `display` | `workspace` | `null` | Aven workspace key; `null` uses the default workspace. Options come from `aven workspace list`. |
 | `display` | `closedDays` | `7` | Tasks closed in the last N days stay in snapshots; `0`–`365`. Matches `DEFAULT_CLOSED_DAYS` and the snapshot payload's `closedDays`. |
 | `display` | `hiddenProjects` | `[]` | Project keys hidden by the project filter; new projects start visible. |
-| `display` | `view`, `group`, `sort` | `"queue"` | Last view, grouping, and ordering. |
+| `display` | `view`, `group`, `sort` | `"ready"` | Last view, grouping, and ordering. |
 | `display` | `detailWidthFraction` | `null` | Saved detail-panel width as a fraction of the screen. |
 | `prompts` | `taskPrompt` | default template | Placeholders `{ref}`, `{title}`, `{project}`; unknown placeholders stay literal. Clearing the editor saves the default. |
 | `launch` | `provider`, `model`, `modeId`, `thinkingOptionId`, `isolation` | `null` | Saved after a successful launch; stale choices fall back to the live provider snapshot. |
@@ -141,7 +141,7 @@ The snapshot cache is in-process, keyed by workspace and closed-days window, fre
 1. `npm run typecheck` and `npm test`.
 2. `paseo plugin install "$PWD"` then `paseo plugin reload paseo-aven`; `paseo plugin ls paseo-aven` shows `running`.
 3. Open **Aven** from the sidebar and from Command Center **Aven: Open tasks** on a wide window and a compact window, in light and dark themes.
-4. Views: switch Queue, Ready, Inbox, and a More view; confirm counts, pinning, grouping, sorting, search, and the project filter.
+4. Views: switch Ready, Queue, Inbox, and a More view; confirm counts, pinning, grouping, sorting, search, and the project filter. Collapse and expand grouped sections.
 5. Detail: open a task, refresh, check metadata, Markdown, notes, dependencies, related tasks, an image attachment and lightbox, a non-image attachment download, and resize/Esc on desktop.
 6. Start agent: open New workspace; check matched project or the unmatched default project, edit the prompt, switch isolation/model/thinking/mode, start, confirm the new agent opens and the transcript shows the task card.
 7. Settings: change workspace, closed-days window, default project, and prompt (including blank reset and live preview); confirm changes persist after leaving and returning.

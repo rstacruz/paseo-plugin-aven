@@ -574,6 +574,20 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     groupHeadPressed: {
       backgroundColor: t.raised,
     },
+    groupHeadCollapsed: {
+      borderBottomWidth: 0,
+    },
+    groupToggle: {
+      width: 20,
+      height: 20,
+      borderRadius: 5,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      flexShrink: 0,
+    },
+    groupTogglePressed: {
+      backgroundColor: t.raised,
+    },
     groupName: {
       color: t.muted,
       fontSize: compact ? 11.5 : 12.5,

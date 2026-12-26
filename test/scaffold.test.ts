@@ -59,7 +59,7 @@ describe("routes", () => {
 });
 
 describe("settings", () => {
-  it("defaults display preferences to the queue view", () => {
+  it("defaults display preferences to the ready view", () => {
     assert.deepEqual(DEFAULT_AVEN_DISPLAY_SETTINGS, {
       workspace: null,
       closedDays: DEFAULT_CLOSED_DAYS,
@@ -69,7 +69,7 @@ describe("settings", () => {
       sort: DEFAULT_SORT,
       detailWidthFraction: null,
     });
-    assert.equal(DEFAULT_VIEW, "queue");
+    assert.equal(DEFAULT_VIEW, "ready");
     assert.equal(DEFAULT_GROUP, "queue");
     assert.equal(DEFAULT_SORT, "queue");
   });

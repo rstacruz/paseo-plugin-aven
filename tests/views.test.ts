@@ -105,7 +105,7 @@ describe("view definitions", () => {
     );
     assert.deepEqual(
       PRIMARY_VIEWS.map((def) => def.label),
-      ["Queue", "Ready", "Inbox"],
+      ["Ready", "Queue", "Inbox"],
     );
     assert.deepEqual(
       MORE_VIEW_GROUPS.map((group) => group.title),
@@ -181,7 +181,6 @@ describe("view filters", () => {
     assert.deepEqual(refs(filterTasks(snapshot.tasks, "ready", CONTEXT)), [
       "HOM-B8H4",
       "HOM-C2N7",
-      "HOM-D6P1",
       "HOM-R1M6",
       "HOM-S4B9",
       "HOM-V2H8",
@@ -190,6 +189,7 @@ describe("view filters", () => {
       "WRK-Q8V2",
       "WRK-T7N3",
     ]);
+    assert.equal(matchesView(baseTask({ status: "backlog" }), "ready", CONTEXT), false);
     assert.deepEqual(refs(filterTasks(snapshot.tasks, "inbox", CONTEXT)), ["HOM-C2N7"]);
     assert.deepEqual(refs(filterTasks(snapshot.tasks, "upcoming", CONTEXT)), ["WRK-F4R8"]);
     assert.deepEqual(refs(filterTasks(snapshot.tasks, "overdue", CONTEXT)), ["WRK-H5W9", "WRK-J7M3"]);
@@ -252,7 +252,7 @@ describe("counts", () => {
   it("counts every view on the fixture snapshot", () => {
     assert.deepEqual(viewCounts(snapshot.tasks, CONTEXT), {
       queue: 12,
-      ready: 10,
+      ready: 9,
       inbox: 1,
       upcoming: 1,
       overdue: 2,
@@ -310,7 +310,7 @@ describe("counts", () => {
     });
     assert.deepEqual(hiddenById, {
       queue: 7,
-      ready: 6,
+      ready: 5,
       inbox: 1,
       upcoming: 0,
       overdue: 0,

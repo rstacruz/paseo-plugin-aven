@@ -40,7 +40,7 @@ import { rememberSnapshot, snapshotCacheKey } from "../snapshot-cache";
 import { AvenScreenHeader } from "./screen-header";
 import { ErrorState, LoadingState } from "./states";
 
-const DEFAULT_VIEW: ViewId = "queue";
+const DEFAULT_VIEW: ViewId = "ready";
 const DEFAULT_GROUP: GroupId = "queue";
 const DEFAULT_SORT: SortId = "queue";
 const CLOCK_TICK_MS = 30_000;
