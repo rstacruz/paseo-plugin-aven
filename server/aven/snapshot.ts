@@ -18,6 +18,7 @@ export interface AvenSnapshotOptions {
 export interface SnapshotInput {
   readonly workspace?: string | null;
   readonly force?: boolean;
+  readonly closedDays?: number | null;
 }
 
 /** Caches export -> payload per workspace with a short TTL and single-flight refresh. */
@@ -39,7 +40,8 @@ export class AvenSnapshotService {
 
   async snapshot(input: SnapshotInput = {}) {
     const workspace = input.workspace?.trim() || undefined;
-    const key = workspace ?? "";
+    const closedDays = input.closedDays ?? this.closedDays;
+    const key = `${workspace ?? ""}\u0000${closedDays}`;
     const checkedAt = this.now().getTime();
     if (!input.force) {
       const cached = this.cache.get(key);
@@ -49,7 +51,7 @@ export class AvenSnapshotService {
     const pending = this.inFlight.get(key);
     if (pending !== undefined) return pending;
 
-    const load = this.loadSnapshot(key, workspace);
+    const load = this.loadSnapshot(key, workspace, closedDays);
     this.inFlight.set(key, load);
     try {
       return await load;
@@ -58,11 +60,15 @@ export class AvenSnapshotService {
     }
   }
 
-  private async loadSnapshot(key: string, workspace: string | undefined) {
+  private async loadSnapshot(
+    key: string,
+    workspace: string | undefined,
+    closedDays: number,
+  ) {
     const result = await this.loadTables(workspace);
     if (!result.ok) throw result.error;
     const loadedAt = this.now().getTime();
-    const payload = build(result.tables, this.closedDays, new Date(loadedAt));
+    const payload = build(result.tables, closedDays, new Date(loadedAt));
     this.cache.set(key, { loadedAt, payload });
     return payload;
   }

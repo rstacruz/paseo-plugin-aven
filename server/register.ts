@@ -5,6 +5,8 @@ import {
   avenSendOptions,
   avenSnapshot,
   avenStartAgent,
+  avenWatch,
+  avenWorkspaces,
 } from "../shared/contract";
 import { avenDisplaySettings, avenLaunchSettings, avenPromptsSettings } from "../shared/settings";
 import { AvenAttachmentService } from "./aven/attachments";
@@ -12,6 +14,8 @@ import { fetchIssueDetail } from "./aven/detail";
 import { sendOptionsHandler } from "./aven/projects";
 import { startAgentHandler } from "./aven/launch";
 import { AvenSnapshotService } from "./aven/snapshot";
+import { AvenSnapshotWatcher } from "./aven/watch";
+import { listAvenWorkspaces } from "./aven/workspaces";
 
 export function contributeServer(server: PluginServerContext) {
   server.registerSettings(avenDisplaySettings);
@@ -21,6 +25,19 @@ export function contributeServer(server: PluginServerContext) {
   const snapshots = new AvenSnapshotService();
   const attachments = new AvenAttachmentService();
   server.handle(avenSnapshot, (input) => snapshots.snapshot(input));
+  server.handle(avenWorkspaces, async () => {
+    const result = await listAvenWorkspaces();
+    if (!result.ok) throw result.error;
+    return { workspaces: result.workspaces };
+  });
+  server.handle(avenWatch, (input, context) => {
+    const watcher = new AvenSnapshotWatcher(
+      () => snapshots.snapshot(input),
+      (snapshot) => context.push(snapshot),
+    );
+    watcher.start();
+    return () => watcher.stop();
+  });
   server.handle(avenAttachment, async (input) => {
     const result = await attachments.fetch(input.attachmentId);
     if (!result.ok) throw result.error;

@@ -10,8 +10,10 @@ import {
   type AvenStartAgent,
 } from "../../shared/contract";
 import {
+  mergeLaunchSettings,
   renderTaskPrompt,
   resolveIsolation,
+  resolveLaunchProject,
   validateIsolation,
 } from "../../shared/launch";
 import {
@@ -19,7 +21,6 @@ import {
   avenLaunchSettings,
   avenPromptsSettings,
   type AvenIsolation,
-  type AvenLaunchSettings,
 } from "../../shared/settings";
 import type { Task } from "../../shared/types";
 import { avenErrorText } from "../list/format";
@@ -101,13 +102,13 @@ export function useStartAgentDialog({
     let cancelled = false;
     setOptions(null);
     setOptionsLoading(true);
+    setSelectedProjectId(null);
     setError(null);
     const input = workspace === undefined ? { ref: task.ref } : { ref: task.ref, workspace };
     fetchOptions(input)
       .then((result) => {
         if (cancelled) return;
         setOptions(result);
-        setSelectedProjectId((current) => current ?? result.matchedProjects[0]?.id ?? null);
       })
       .catch((cause: Error | string) => {
         if (!cancelled) setError(avenErrorText(cause));
@@ -121,15 +122,26 @@ export function useStartAgentDialog({
   }, [fetchOptions, task.ref, workspace]);
 
   const projects = options?.matchedProjects ?? NO_PROJECTS;
-  const project = useMemo(
-    () => projects.find((entry) => entry.id === selectedProjectId) ?? projects[0] ?? null,
-    [projects, selectedProjectId],
-  );
-  const supportsWorktree = project?.supportsWorktree ?? false;
-
+  const matchCount = options?.matchCount ?? 0;
   const savedLaunch = launchSettings.status === "ready" ? launchSettings.values : null;
   const settingsSettled = launchSettings.status !== "loading";
   const serverDefaults = options?.defaults;
+  const defaultProjectId = savedLaunch?.defaultProjectId ?? null;
+  const project = useMemo(
+    () =>
+      resolveLaunchProject(projects, {
+        matchCount,
+        pickedId: selectedProjectId,
+        defaultProjectId,
+      }),
+    [defaultProjectId, matchCount, projects, selectedProjectId],
+  );
+  const usingDefaultProject =
+    matchCount === 0 &&
+    selectedProjectId === null &&
+    defaultProjectId !== null &&
+    project?.id === defaultProjectId;
+  const supportsWorktree = project?.supportsWorktree ?? false;
 
   const desiredConfiguration = useMemo(
     () => ({
@@ -296,16 +308,18 @@ export function useStartAgentDialog({
       priority: task.priority,
     })
       .then(async (result) => {
-        const savedValue: AvenLaunchSettings = {
-          provider: configuration.provider,
-          model: configuration.model,
-          modeId: configuration.modeId,
-          thinkingOptionId: configuration.thinkingOptionId,
-          isolation,
-        };
         const settingsState = launchSettingsRef.current;
         if (settingsState.status === "ready") {
-          const saved = await settingsState.save(savedValue, settingsState.revision).catch(() => false);
+          const savedValue = mergeLaunchSettings(settingsState.values, {
+            provider: configuration.provider,
+            model: configuration.model,
+            modeId: configuration.modeId,
+            thinkingOptionId: configuration.thinkingOptionId,
+            isolation,
+          });
+          const saved = await settingsState
+            .save(savedValue, settingsState.revision)
+            .catch(() => false);
           if (!saved) void settingsState.reload();
         }
         toast.show(`Started ${result.workspaceName}`, { variant: "success" });
@@ -336,13 +350,15 @@ export function useStartAgentDialog({
     configuration !== null &&
     prompt.trim().length > 0 &&
     !busy &&
-    !optionsLoading;
+    !optionsLoading &&
+    settingsSettled;
 
   return {
     avenProject: options?.avenProject ?? null,
-    matchCount: options?.matchCount ?? 0,
+    matchCount,
     projects,
     project,
+    usingDefaultProject,
     selectProject,
     optionsLoading,
     prompt,

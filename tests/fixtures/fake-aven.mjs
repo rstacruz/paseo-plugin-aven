@@ -52,6 +52,19 @@ if (args[0] === "attachment" && args[1] === "get") {
     if (output) copyFileSync(bytesPath ? new URL(bytesPath) : pngFixture, output);
     process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
   }
+} else if (args[0] === "workspace") {
+  if (args[1] === "list") {
+    if (process.env.FAKE_AVEN_WORKSPACES_MODE === "fail") {
+      process.stderr.write("error workspace-list-failed\n");
+      process.exit(2);
+    }
+    const raw = process.env.FAKE_AVEN_WORKSPACES;
+    const lines = raw ? JSON.parse(raw) : ['default name="default"'];
+    for (const line of lines) process.stdout.write(`${line}\n`);
+    process.exit(0);
+  }
+  process.stderr.write("error unknown-workspace-command\n");
+  process.exit(1);
 } else if (args[0] === "project") {
   if (args[1] === "path" && args[2] === "list") {
     if (process.env.FAKE_AVEN_PROJECT_PATHS_MODE === "fail") {

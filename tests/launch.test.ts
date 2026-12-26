@@ -161,6 +161,7 @@ describe("isolation defaults and validation", () => {
       modeId: "auto",
       thinkingOptionId: "high",
       isolation: "current_checkout",
+      defaultProjectId: null,
     });
     assert.equal(
       resolveLaunchDefaults(DEFAULT_AVEN_LAUNCH_SETTINGS, { supportsWorktree: true }).isolation,

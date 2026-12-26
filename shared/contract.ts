@@ -1,13 +1,14 @@
-import { defineRpc, settingsRpc } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription, settingsRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 import {
   avenDisplaySettings,
   avenLaunchSettings,
   avenPromptsSettings,
+  closedDaysSchema,
   isolationSchema,
   launchSettingsSchema,
 } from "./settings";
-import { TASK_PRIORITIES, TASK_STATUSES } from "./types";
+import { DEFAULT_CLOSED_DAYS, TASK_PRIORITIES, TASK_STATUSES } from "./types";
 
 export const AVEN_RPC_PREFIX = "aven";
 
@@ -107,6 +108,7 @@ export type AvenSnapshot = z.output<typeof avenSnapshotSchema>;
 export const avenSnapshotInputSchema = z.object({
   workspace: z.string().trim().min(1).optional(),
   force: z.boolean().default(false),
+  closedDays: closedDaysSchema.default(DEFAULT_CLOSED_DAYS),
 });
 export type AvenSnapshotInput = z.output<typeof avenSnapshotInputSchema>;
 
@@ -114,6 +116,36 @@ export const avenSnapshot = defineRpc({
   name: "aven.snapshot",
   input: avenSnapshotInputSchema,
   output: avenSnapshotSchema,
+});
+
+export const avenWorkspaceSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+});
+export type AvenWorkspace = z.output<typeof avenWorkspaceSchema>;
+
+export const avenWorkspacesInputSchema = z.object({});
+export const avenWorkspacesSchema = z.object({
+  workspaces: z.array(avenWorkspaceSchema),
+});
+export type AvenWorkspaces = z.output<typeof avenWorkspacesSchema>;
+
+export const avenWorkspaces = defineRpc({
+  name: "aven.workspaces",
+  input: avenWorkspacesInputSchema,
+  output: avenWorkspacesSchema,
+});
+
+export const avenWatchInputSchema = z.object({
+  workspace: z.string().trim().min(1).optional(),
+  closedDays: closedDaysSchema.default(DEFAULT_CLOSED_DAYS),
+});
+export type AvenWatchInput = z.output<typeof avenWatchInputSchema>;
+
+export const avenWatch = defineSubscription({
+  name: "aven.watch",
+  input: avenWatchInputSchema,
+  event: avenSnapshotSchema,
 });
 
 export const avenIssueEpicLinkSchema = z.object({
