@@ -5,7 +5,54 @@ const args = process.argv.slice(2);
 const argsFile = process.env.FAKE_AVEN_ARGS_FILE;
 if (argsFile) writeFileSync(argsFile, JSON.stringify(args));
 
-if (args[0] === "project") {
+if (args[0] === "attachment" && args[1] === "get") {
+  const id = args[2] ?? "";
+  const outputIndex = args.indexOf("--output");
+  const output = outputIndex >= 0 ? args[outputIndex + 1] : "";
+  const mode = process.env.FAKE_AVEN_ATTACHMENT_MODE ?? "success";
+  const pngFixture = new URL("./attachment.png", import.meta.url);
+  const metaFixture = new URL("./attachment.json", import.meta.url);
+  const bytesPath = process.env.FAKE_AVEN_ATTACHMENT_FIXTURE;
+  const metaPath = process.env.FAKE_AVEN_ATTACHMENT_META;
+  if (mode === "fail") {
+    process.stderr.write("error attachment-get-failed: cannot read bytes\n");
+    process.exit(3);
+  }
+  if (mode === "not-found") {
+    process.stderr.write(`Error: error attachment-not-found id=${id}\n`);
+    process.exit(1);
+  }
+  if (mode === "deleted") {
+    process.stderr.write(
+      `Error: error attachment-deleted id=${id} hint="pass --all to include deleted attachments"\n`,
+    );
+    process.exit(1);
+  }
+  if (mode === "blob-missing") {
+    process.stderr.write(
+      `Error: error attachment-blob-missing attachment_id=${id} sha256=deadbeef\n`,
+    );
+    process.exit(1);
+  }
+  if (mode === "timeout") {
+    setTimeout(() => {}, 60_000);
+  } else if (mode === "invalid-json") {
+    if (output) copyFileSync(bytesPath ? new URL(bytesPath) : pngFixture, output);
+    process.stdout.write("not json");
+  } else if (mode === "bad-shape") {
+    process.stdout.write(JSON.stringify({ attachment_id: id }));
+  } else if (mode === "no-file") {
+    process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
+  } else if (mode === "oversize-file") {
+    if (output) {
+      writeFileSync(output, Buffer.alloc(Number(process.env.FAKE_AVEN_ATTACHMENT_BYTES ?? 128), 1));
+    }
+    process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
+  } else {
+    if (output) copyFileSync(bytesPath ? new URL(bytesPath) : pngFixture, output);
+    process.stdout.write(readFileSync(metaPath ?? metaFixture, "utf8"));
+  }
+} else if (args[0] === "project") {
   if (args[1] === "path" && args[2] === "list") {
     if (process.env.FAKE_AVEN_PROJECT_PATHS_MODE === "fail") {
       process.stderr.write("error project-path-list-failed\n");
@@ -31,9 +78,7 @@ if (args[0] === "project") {
   }
   process.stderr.write("error unknown-project-command\n");
   process.exit(1);
-}
-
-if (args[0] === "show") {
+} else if (args[0] === "show") {
   const showMode = process.env.FAKE_AVEN_SHOW_MODE ?? "success";
   if (showMode === "fail") {
     process.stderr.write("error show-failed: cannot read task\n");
