@@ -21,7 +21,6 @@ import {
   isGroupId,
   isSortId,
   isViewId,
-  localDateString,
   matchesSearch,
   matchesView,
   sortTasks,
@@ -86,6 +85,16 @@ function baseTask(overrides: Partial<ViewTask> = {}): ViewTask {
 
 function isoIn(seconds: number) {
   return new Date((NOW + seconds) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function deferredEpic() {
+  return baseTask({
+    id: "EPICDEF",
+    title: "Deferred epic",
+    isEpic: true,
+    status: "active",
+    availableAt: isoIn(3 * DAY_SECONDS),
+  });
 }
 
 describe("view definitions", () => {
@@ -408,7 +417,7 @@ describe("grouping", () => {
       baseTask({ id: "D", ref: "D", title: "D", priority: "medium", availableAt: isoIn(6 * DAY_SECONDS) }),
       baseTask({ id: "E", ref: "E", title: "E", priority: "low", availableAt: isoIn(10 * DAY_SECONDS) }),
     ];
-    const byQueue = buildSections(rows, {
+    const byQueue = buildSections([...rows, deferredEpic()], {
       ...CONTEXT,
       view: "upcoming",
       group: "queue",
@@ -821,8 +830,7 @@ describe("helpers", () => {
     });
   });
 
-  it("formats local dates and exposes availability helpers", () => {
-    assert.equal(localDateString(NOW), "2026-12-20");
+  it("exposes availability helpers", () => {
     assert.equal(availableAtSeconds(baseTask({ availableAt: "2026-12-20T08:00:00Z" })), NOW - 4 * 3600);
     assert.equal(availableAtSeconds(baseTask({ availableAt: "" })), null);
     assert.equal(availableAtSeconds(baseTask({ availableAt: "nonsense" })), null);
