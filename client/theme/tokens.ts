@@ -35,7 +35,7 @@ export interface AvenTokens {
   readonly logoGlow: string;
 }
 
-// Aven Desktop's theme.rs tokens.
+// Aven Desktop theme.rs
 export const AVEN_DARK_TOKENS: AvenTokens = {
   dark: true,
   chrome: "#100f0e",
@@ -140,7 +140,7 @@ export const AVEN_PROJECT_LIGHT: readonly string[] = [
   "#b0389c",
 ];
 
-// Same hash and palette as Aven Desktop and TUI, so projects keep their colour.
+// Matches Aven Desktop and TUI project colours
 export function projectSlot(key: string) {
   let hash = 5381n;
   for (const byte of new TextEncoder().encode(key)) {
@@ -154,7 +154,7 @@ export function projectColor(key: string, dark = true) {
   return palette[projectSlot(key)];
 }
 
-// The dot beside a project keeps its raw colour in both themes.
+// Project dots keep the dark palette in both themes
 export function projectDotColor(key: string) {
   return projectColor(key, true);
 }

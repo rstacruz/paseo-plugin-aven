@@ -118,11 +118,11 @@ describe("settings", () => {
   });
 
   it("exports settings RPC contracts", () => {
-    assert.ok(avenDisplaySettingsRead.name.length > 0);
-    assert.ok(avenDisplaySettingsWrite.name.length > 0);
-    assert.ok(avenDisplaySettingsReset.name.length > 0);
-    assert.ok(avenPromptsSettingsRpc.read.name.length > 0);
-    assert.ok(avenLaunchSettingsRpc.reset.name.length > 0);
+    assert.equal(avenDisplaySettingsRead.name, "settings.display.read");
+    assert.equal(avenDisplaySettingsWrite.name, "settings.display.write");
+    assert.equal(avenDisplaySettingsReset.name, "settings.display.reset");
+    assert.equal(avenPromptsSettingsRpc.read.name, "settings.prompts.read");
+    assert.equal(avenLaunchSettingsRpc.reset.name, "settings.launch.reset");
   });
 });
 
