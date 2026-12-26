@@ -3,6 +3,12 @@ import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { avenSnapshot, type AvenIssue, type AvenSnapshot } from "../../shared/contract";
+import {
+  hiddenProjectList,
+  projectTaskCounts,
+  selectNoProjects,
+  toggleHiddenProject,
+} from "../../shared/filter";
 import { SCREEN_IDS } from "../../shared/routes";
 import { avenDisplaySettings } from "../../shared/settings";
 import {
@@ -31,6 +37,17 @@ const CLOCK_TICK_MS = 30_000;
 const SEARCH_DEBOUNCE_MS = 150;
 const SAVE_DEBOUNCE_MS = 150;
 const NO_HIDDEN_PROJECTS: readonly string[] = [];
+
+interface KeyTarget {
+  readonly addEventListener?: (
+    type: string,
+    listener: (event: { readonly key?: string }) => void,
+  ) => void;
+  readonly removeEventListener?: (
+    type: string,
+    listener: (event: { readonly key?: string }) => void,
+  ) => void;
+}
 
 function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const compact = layout.compact;
@@ -154,11 +171,26 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  useEffect(() => {
+    if (openMenu === null) return;
+    const target = globalThis as KeyTarget;
+    const addListener = target.addEventListener;
+    if (addListener === undefined) return;
+    const onKeyDown = (event: { readonly key?: string }) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    addListener.call(target, "keydown", onKeyDown);
+    return () => {
+      target.removeEventListener?.call(target, "keydown", onKeyDown);
+    };
+  }, [openMenu]);
+
   const settingsSettled = settings.status !== "loading";
   const workspace =
     settings.status === "ready" ? settings.values.workspace ?? undefined : undefined;
   const hiddenProjects =
     settings.status === "ready" ? settings.values.hiddenProjects : NO_HIDDEN_PROJECTS;
+  const hiddenProjectSet = useMemo(() => new Set(hiddenProjects), [hiddenProjects]);
 
   const load = useCallback(
     async (force: boolean, showRefreshing: boolean) => {
@@ -218,6 +250,17 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     [snapshot, view, group, sort, debouncedQuery, hiddenProjects, nowSeconds],
   );
 
+  const projectCounts = useMemo(
+    () =>
+      snapshot === null
+        ? new Map<string, number>()
+        : projectTaskCounts(snapshot.tasks, view, {
+            search: debouncedQuery,
+            nowSeconds,
+          }),
+    [snapshot, view, debouncedQuery, nowSeconds],
+  );
+
   const rollups = useMemo(
     () => (snapshot === null ? new Map() : epicRollups(snapshot.tasks)),
     [snapshot],
@@ -267,6 +310,29 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     touchedRef.current = true;
     setSort(next);
   };
+
+  const saveHiddenProjects = (next: ReadonlySet<string>) => {
+    const current = settingsRef.current;
+    if (current.status !== "ready") return;
+    void current
+      .save(
+        { ...current.values, hiddenProjects: hiddenProjectList(next) },
+        current.revision,
+      )
+      .then((saved) => {
+        if (!saved) void current.reload();
+      });
+  };
+
+  const toggleProject = (key: string) => {
+    const current = settingsRef.current;
+    const hidden =
+      current.status === "ready" ? current.values.hiddenProjects : hiddenProjects;
+    saveHiddenProjects(toggleHiddenProject(new Set(hidden), key));
+  };
+  const showAllProjects = () => saveHiddenProjects(new Set<string>());
+  const hideAllProjects = () =>
+    saveHiddenProjects(selectNoProjects(snapshot?.projects ?? []));
 
   const clearFilters = () => {
     setQuery("");
@@ -321,6 +387,12 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             counts={counts}
             query={query}
             onQueryChange={setQuery}
+            projects={snapshot?.projects ?? []}
+            hiddenProjects={hiddenProjectSet}
+            projectCounts={projectCounts}
+            onToggleProject={toggleProject}
+            onSelectAllProjects={showAllProjects}
+            onSelectNoneProjects={hideAllProjects}
             openMenu={openMenu}
             onOpenMenuChange={setOpenMenu}
           />

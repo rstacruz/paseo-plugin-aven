@@ -15,10 +15,12 @@ import {
   type ViewDef,
   type ViewId,
 } from "../../shared/views";
+import type { Project } from "../../shared/types";
 import { createAvenStyles } from "../theme/styles";
+import { ProjectFilter } from "./project-filter";
 import { AvenSearchField } from "./search-field";
 
-export type ToolbarMenu = "more" | "group" | "sort";
+export type ToolbarMenu = "more" | "group" | "sort" | "projects";
 
 export interface AvenListToolbarProps {
   readonly theme: PluginTheme;
@@ -32,6 +34,12 @@ export interface AvenListToolbarProps {
   readonly counts: Record<ViewId, number>;
   readonly query: string;
   onQueryChange(value: string): void;
+  readonly projects: readonly Project[];
+  readonly hiddenProjects: ReadonlySet<string>;
+  readonly projectCounts: ReadonlyMap<string, number>;
+  onToggleProject(key: string): void;
+  onSelectAllProjects(): void;
+  onSelectNoneProjects(): void;
   readonly openMenu: ToolbarMenu | null;
   onOpenMenuChange(menu: ToolbarMenu | null): void;
 }
@@ -144,6 +152,12 @@ export function AvenListToolbar({
   counts,
   query,
   onQueryChange,
+  projects,
+  hiddenProjects,
+  projectCounts,
+  onToggleProject,
+  onSelectAllProjects,
+  onSelectNoneProjects,
   openMenu,
   onOpenMenuChange,
 }: AvenListToolbarProps) {
@@ -171,6 +185,20 @@ export function AvenListToolbar({
   const toggleMenu = (menu: ToolbarMenu) => {
     onOpenMenuChange(openMenu === menu ? null : menu);
   };
+  const projectFilter = (
+    <ProjectFilter
+      theme={theme}
+      compact={compact}
+      projects={projects}
+      hidden={hiddenProjects}
+      counts={projectCounts}
+      open={openMenu === "projects"}
+      onOpenChange={(open) => onOpenMenuChange(open ? "projects" : null)}
+      onToggleProject={onToggleProject}
+      onSelectAll={onSelectAllProjects}
+      onSelectNone={onSelectNoneProjects}
+    />
+  );
 
   const tabButtons = tabs.map((def) => {
     const active = def.id === view;
@@ -243,6 +271,7 @@ export function AvenListToolbar({
           />
         </View>
         <View style={styles.filterRowCompact}>
+          {projectFilter}
           <View style={[styles.dropdownWrap, styles.compactControlWrap]}>
             <Pressable
               accessibilityRole="button"
@@ -358,6 +387,7 @@ export function AvenListToolbar({
           </View>
         </View>
         <View style={styles.filterControls}>
+          {projectFilter}
           <View style={styles.dropdownWrap}>
             <Pressable
               accessibilityRole="button"
