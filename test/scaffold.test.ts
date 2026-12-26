@@ -205,6 +205,18 @@ describe("Aven theme tokens", () => {
     assert.equal(light.logoCheck, "#2a1547");
   });
 
+  it("keeps translucent host border alpha in tiered line tokens", () => {
+    const dark = avenTokens({
+      colors: { ...DARK_THEME.colors, border: "rgba(238, 236, 230, 0.1)" },
+    });
+    const light = avenTokens({
+      colors: { ...LIGHT_THEME.colors, border: "rgba(26, 24, 22, 0.08)" },
+    });
+    assert.equal(dark.line2, "rgba(238, 236, 230, 0.244)");
+    assert.equal(light.line2, "rgba(26, 24, 22, 0.227)");
+    assert.equal(light.tintLine, "rgba(55, 38, 85, 0.411)");
+  });
+
   it("picks dark or light from the host surface", () => {
     assert.equal(isDarkTheme({ colors: { surface0: "#181716" } }), true);
     assert.equal(isDarkTheme({ colors: { surface0: "#fdfcfa" } }), false);

@@ -89,7 +89,7 @@ export function projectDotColor(key: string) {
   return projectColor(key, true);
 }
 
-type Rgb = readonly [number, number, number];
+type Rgba = readonly [number, number, number, number];
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -104,7 +104,16 @@ function parseChannel(value: string) {
   return Number.isFinite(parsed) ? clamp(Math.round(parsed), 0, 255) : null;
 }
 
-function parseColor(value: string): Rgb | null {
+function parseAlpha(value: string | undefined) {
+  if (value === undefined || value.trim().length === 0) return 1;
+  const trimmed = value.trim();
+  const parsed = trimmed.endsWith("%")
+    ? parseFloat(trimmed.slice(0, -1)) / 100
+    : Number(trimmed);
+  return Number.isFinite(parsed) ? clamp(parsed, 0, 1) : null;
+}
+
+function parseColor(value: string): Rgba | null {
   const input = value.trim();
   if (input.startsWith("#")) {
     const hex = input.slice(1);
@@ -113,13 +122,15 @@ function parseColor(value: string): Rgb | null {
       const r = parseInt(hex.slice(0, 1).repeat(2), 16);
       const g = parseInt(hex.slice(1, 2).repeat(2), 16);
       const b = parseInt(hex.slice(2, 3).repeat(2), 16);
-      return [r, g, b];
+      const a = hex.length === 4 ? parseInt(hex.slice(3, 4).repeat(2), 16) / 255 : 1;
+      return [r, g, b, a];
     }
     if (hex.length === 6 || hex.length === 8) {
       const r = parseInt(hex.slice(0, 2), 16);
       const g = parseInt(hex.slice(2, 4), 16);
       const b = parseInt(hex.slice(4, 6), 16);
-      return [r, g, b];
+      const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
+      return [r, g, b, a];
     }
     return null;
   }
@@ -131,11 +142,12 @@ function parseColor(value: string): Rgb | null {
   const r = parseChannel(parts[0]);
   const g = parseChannel(parts[1]);
   const b = parseChannel(parts[2]);
-  if (r === null || g === null || b === null) return null;
-  return [r, g, b];
+  const a = parseAlpha(parts[3]);
+  if (r === null || g === null || b === null || a === null) return null;
+  return [r, g, b, a];
 }
 
-function toHex(rgb: Rgb) {
+function toHex(rgb: Rgba) {
   const channel = (value: number) =>
     clamp(Math.round(value), 0, 255).toString(16).padStart(2, "0");
   return `#${channel(rgb[0])}${channel(rgb[1])}${channel(rgb[2])}`;
@@ -146,24 +158,28 @@ function mix(from: string, to: string, weight = 0.5) {
   const b = parseColor(to);
   if (a === null || b === null) return weight >= 0.5 ? to : from;
   const ratio = clamp(weight, 0, 1);
-  return toHex([
+  const rgba: Rgba = [
     a[0] + (b[0] - a[0]) * ratio,
     a[1] + (b[1] - a[1]) * ratio,
     a[2] + (b[2] - a[2]) * ratio,
-  ]);
+    a[3] + (b[3] - a[3]) * ratio,
+  ];
+  const alpha = Number(clamp(rgba[3], 0, 1).toFixed(3));
+  if (alpha >= 1) return toHex(rgba);
+  return `rgba(${Math.round(rgba[0])}, ${Math.round(rgba[1])}, ${Math.round(rgba[2])}, ${alpha})`;
 }
 
 function withAlpha(color: string, opacity: number) {
   const rgb = parseColor(color);
   if (rgb === null) return color;
   const alpha = Number(clamp(opacity, 0, 1).toFixed(3));
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+  return `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
 }
 
 function relativeLuminance(value: string) {
   const rgb = parseColor(value);
   if (rgb === null) return null;
-  const [r, g, b] = rgb.map((channel) => {
+  const [r, g, b] = rgb.slice(0, 3).map((channel) => {
     const normalized = channel / 255;
     return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
   });
