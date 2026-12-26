@@ -257,6 +257,8 @@ export type AvenAttachmentPayload = z.output<typeof avenAttachmentPayloadSchema>
 
 export const avenAttachmentInputSchema = z.object({
   attachmentId: z.string().trim().min(1),
+  workspace: z.string().trim().min(1).optional(),
+  allowNonImage: z.boolean().optional(),
 });
 export type AvenAttachmentInput = z.output<typeof avenAttachmentInputSchema>;
 

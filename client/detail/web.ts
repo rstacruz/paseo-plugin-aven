@@ -17,8 +17,20 @@ interface WebTarget {
   removeEventListener?(type: string, listener: (event: WebEvent) => void): void;
 }
 
+interface DownloadAnchor {
+  href: string;
+  download: string;
+  style?: { display?: string };
+  click(): void;
+}
+
 interface WebDocument extends WebTarget {
-  body?: { style?: WebStyle };
+  body?: {
+    style?: WebStyle;
+    appendChild?(node: DownloadAnchor): void;
+    removeChild?(node: DownloadAnchor): void;
+  };
+  createElement?(tag: string): DownloadAnchor;
 }
 
 function webGlobals() {
@@ -70,6 +82,35 @@ export function trackPointerOnDocument(
   document.addEventListener("pointercancel", end);
   window?.addEventListener?.("blur", end);
   return end;
+}
+
+/** Saves a base64 payload through a temporary anchor on the web renderer. */
+export function downloadBase64File(
+  payload: { readonly mimeType: string; readonly content: string },
+  filename: string,
+) {
+  if (Platform.OS !== "web") return false;
+  const document = (globalThis as { document?: WebDocument }).document;
+  const body = document?.body;
+  const createElement = document?.createElement;
+  const appendChild = body?.appendChild;
+  const removeChild = body?.removeChild;
+  if (
+    createElement === undefined ||
+    body === undefined ||
+    appendChild === undefined ||
+    removeChild === undefined
+  ) {
+    return false;
+  }
+  const anchor = createElement("a");
+  anchor.href = `data:${payload.mimeType};base64,${payload.content}`;
+  anchor.download = filename;
+  if (anchor.style !== undefined) anchor.style.display = "none";
+  appendChild.call(body, anchor);
+  anchor.click();
+  removeChild.call(body, anchor);
+  return true;
 }
 
 /** Closes the panel on Escape on the web renderer. */

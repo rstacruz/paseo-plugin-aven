@@ -281,6 +281,7 @@ export function AvenDetailPanel({
             epicTask={epicTask}
             issue={issue}
             projectName={projectName}
+            workspace={workspace}
             loading={loading}
             error={error}
             nowSeconds={Math.floor(nowMs / 1000)}

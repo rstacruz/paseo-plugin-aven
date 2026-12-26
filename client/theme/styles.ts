@@ -1406,6 +1406,9 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     detailAttachmentRowFirst: {
       borderTopWidth: 0,
     },
+    detailAttachmentRowPressed: {
+      backgroundColor: t.raised,
+    },
     detailAttachmentName: {
       flex: 1,
       minWidth: 0,

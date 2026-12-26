@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
-import { Icon } from "@getpaseo/plugin/client/ui";
+import { copyText, Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import {
@@ -16,10 +16,12 @@ import {
   attachmentDataUri,
   attachmentDimensionsLabel,
   attachmentDisplayName,
+  attachmentPreviewKey,
   formatAttachmentMeta,
   formatByteSize,
   isImageAttachment,
 } from "./format";
+import { downloadBase64File } from "./web";
 
 type AttachmentLoader = (input: AvenAttachmentInput) => Promise<AvenAttachmentPayload>;
 
@@ -40,21 +42,23 @@ export interface AttachmentPreview {
 const previewCache = new Map<string, string>();
 const previewRequests = new Map<string, Promise<string>>();
 
-function loadPreview(load: AttachmentLoader, attachmentId: string) {
-  const cached = previewCache.get(attachmentId);
+function loadPreview(load: AttachmentLoader, attachmentId: string, workspace?: string) {
+  const key = attachmentPreviewKey(attachmentId, workspace);
+  const cached = previewCache.get(key);
   if (cached !== undefined) return Promise.resolve(cached);
-  const pending = previewRequests.get(attachmentId);
+  const pending = previewRequests.get(key);
   if (pending !== undefined) return pending;
-  const request = load({ attachmentId })
+  const input: AvenAttachmentInput = workspace ? { attachmentId, workspace } : { attachmentId };
+  const request = load(input)
     .then((payload) => {
       const uri = attachmentDataUri(payload);
-      previewCache.set(attachmentId, uri);
+      previewCache.set(key, uri);
       return uri;
     })
     .finally(() => {
-      previewRequests.delete(attachmentId);
+      previewRequests.delete(key);
     });
-  previewRequests.set(attachmentId, request);
+  previewRequests.set(key, request);
   return request;
 }
 
@@ -62,19 +66,22 @@ function AttachmentImageCard({
   theme,
   compact,
   attachment,
+  workspace,
   onOpenPreview,
 }: {
   readonly theme: PluginTheme;
   readonly compact: boolean;
   readonly attachment: AvenIssueAttachment;
+  readonly workspace?: string;
   onOpenPreview(preview: AttachmentPreview): void;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchAttachment = useRpc(avenAttachment);
+  const previewKey = attachmentPreviewKey(attachment.attachmentId, workspace);
   const [imageState, setImageState] = useState<ImageState>(() => {
     if (!attachment.hasBlob) return { status: "error", message: "Image blob is missing" };
-    const cached = previewCache.get(attachment.attachmentId);
+    const cached = previewCache.get(previewKey);
     return cached !== undefined
       ? { status: "ready", uri: cached }
       : { status: "loading" };
@@ -90,7 +97,7 @@ function AttachmentImageCard({
         active = false;
       };
     }
-    const cached = previewCache.get(attachment.attachmentId);
+    const cached = previewCache.get(previewKey);
     if (cached !== undefined) {
       setImageState({ status: "ready", uri: cached });
       return () => {
@@ -98,7 +105,7 @@ function AttachmentImageCard({
       };
     }
     setImageState({ status: "loading" });
-    void loadPreview(fetchAttachment, attachment.attachmentId).then(
+    void loadPreview(fetchAttachment, attachment.attachmentId, workspace).then(
       (uri) => {
         if (active) setImageState({ status: "ready", uri });
       },
@@ -113,7 +120,7 @@ function AttachmentImageCard({
     return () => {
       active = false;
     };
-  }, [fetchAttachment, attachment.attachmentId, attachment.hasBlob]);
+  }, [fetchAttachment, attachment.attachmentId, attachment.hasBlob, previewKey, workspace]);
 
   const name = attachmentDisplayName(attachment);
   const altText = attachment.altText?.trim() ?? "";
@@ -212,17 +219,46 @@ export function DetailAttachments({
   theme,
   compact,
   attachments,
+  workspace,
   onOpenPreview,
 }: {
   readonly theme: PluginTheme;
   readonly compact: boolean;
   readonly attachments: readonly AvenIssueAttachment[];
+  readonly workspace?: string;
   onOpenPreview(preview: AttachmentPreview): void;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
+  const fetchAttachment = useRpc(avenAttachment);
+  const toast = useToast();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const images = attachments.filter((attachment) => isImageAttachment(attachment.mediaType));
   const files = attachments.filter((attachment) => !isImageAttachment(attachment.mediaType));
+
+  const downloadFile = async (attachment: AvenIssueAttachment) => {
+    if (busyId !== null) return;
+    const name = attachmentDisplayName(attachment);
+    setBusyId(attachment.attachmentId);
+    try {
+      const payload = await fetchAttachment({
+        attachmentId: attachment.attachmentId,
+        allowNonImage: true,
+        ...(workspace !== undefined && { workspace }),
+      });
+      if (downloadBase64File(payload, name)) {
+        toast.show(`Downloaded ${name}`, { variant: "success" });
+        return;
+      }
+      const command = `aven attachment get ${attachment.attachmentId} --output ${JSON.stringify(name)}${workspace === undefined ? "" : ` --workspace ${workspace}`}`;
+      await copyText(command);
+      toast.show("Download unavailable here; copied the aven command.", { variant: "info" });
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusyId((current) => (current === attachment.attachmentId ? null : current));
+    }
+  };
 
   return (
     <View style={styles.detailAttachmentBlock}>
@@ -230,10 +266,11 @@ export function DetailAttachments({
         <View style={styles.attachmentGallery}>
           {images.map((attachment) => (
             <AttachmentImageCard
-              key={attachment.attachmentId}
+              key={`${workspace ?? ""}:${attachment.attachmentId}`}
               theme={theme}
               compact={compact}
               attachment={attachment}
+              workspace={workspace}
               onOpenPreview={onOpenPreview}
             />
           ))}
@@ -244,13 +281,19 @@ export function DetailAttachments({
           {files.map((attachment, index) => {
             const name = attachmentDisplayName(attachment);
             const meta = formatAttachmentMeta(attachment);
+            const busy = busyId === attachment.attachmentId;
             return (
-              <View
+              <Pressable
                 key={attachment.attachmentId}
-                accessibilityLabel={`${name}, ${meta}`}
-                style={[
+                accessibilityRole="button"
+                accessibilityLabel={`Download ${name}, ${meta}`}
+                accessibilityState={{ busy, disabled: busy }}
+                disabled={busy}
+                onPress={() => void downloadFile(attachment)}
+                style={({ pressed }) => [
                   styles.detailAttachmentRow,
                   index === 0 && styles.detailAttachmentRowFirst,
+                  (pressed || busy) && styles.detailAttachmentRowPressed,
                 ]}
               >
                 <Icon name="FileText" size={13} color={tokens.muted} />
@@ -260,7 +303,12 @@ export function DetailAttachments({
                 <Text style={styles.detailAttachmentMeta} numberOfLines={1}>
                   {meta}
                 </Text>
-              </View>
+                {busy ? (
+                  <ActivityIndicator size="small" color={tokens.muted} />
+                ) : (
+                  <Icon name="Download" size={12} color={tokens.muted} />
+                )}
+              </Pressable>
             );
           })}
         </View>
