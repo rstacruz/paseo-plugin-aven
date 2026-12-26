@@ -1,32 +1,298 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
-import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { useRpc, useSettings } from "@getpaseo/plugin/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
+import { avenSnapshot, type AvenSnapshot } from "../../shared/contract";
 import { SCREEN_IDS } from "../../shared/routes";
-import { AvenScreenHeader } from "./screen-header";
-import { EmptyState } from "./states";
+import { avenDisplaySettings } from "../../shared/settings";
+import {
+  buildSections,
+  epicRollups,
+  isGroupId,
+  isSortId,
+  isViewId,
+  viewCounts,
+  type GroupId,
+  type SortId,
+  type ViewId,
+} from "../../shared/views";
+import { AvenListToolbar, type ToolbarMenu } from "../list/list-toolbar";
+import { avenErrorText, formatAsOf } from "../list/format";
+import { AvenTaskList } from "../list/task-list";
 import { createAvenStyles } from "../theme/styles";
+import { AvenScreenHeader } from "./screen-header";
+import { ErrorState, LoadingState } from "./states";
+
+const DEFAULT_VIEW: ViewId = "queue";
+const DEFAULT_GROUP: GroupId = "queue";
+const DEFAULT_SORT: SortId = "queue";
+const CLOCK_TICK_MS = 30_000;
+const SEARCH_DEBOUNCE_MS = 150;
+const SAVE_DEBOUNCE_MS = 150;
+const NO_HIDDEN_PROJECTS: readonly string[] = [];
 
 function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
-  const styles = useMemo(() => createAvenStyles(theme, layout.compact), [theme, layout.compact]);
+  const compact = layout.compact;
+  const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
+  const settings = useSettings(avenDisplaySettings);
+  const fetchSnapshot = useRpc(avenSnapshot);
+
+  const [snapshot, setSnapshot] = useState<AvenSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
+  const [group, setGroup] = useState<GroupId>(DEFAULT_GROUP);
+  const [sort, setSort] = useState<SortId>(DEFAULT_SORT);
+  const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
+  const [tick, setTick] = useState(() => Date.now());
+
+  const mountedRef = useRef(true);
+  const requestRef = useRef(0);
+  const hydratedRef = useRef(false);
+  const touchedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTick(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const savedView = settings.status === "ready" ? settings.values.view : null;
+  const savedGroup = settings.status === "ready" ? settings.values.group : null;
+  const savedSort = settings.status === "ready" ? settings.values.sort : null;
+  const savedRevision = settings.status === "ready" ? settings.revision : null;
+  const settingsRef = useRef(settings);
+  const pendingSaveRef = useRef<{ view: ViewId; group: GroupId; sort: SortId } | null>(null);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  });
+
+  useEffect(() => {
+    if (savedView === null || hydratedRef.current) return;
+    hydratedRef.current = true;
+    if (touchedRef.current) return;
+    if (isViewId(savedView)) setView(savedView);
+    if (savedGroup !== null && isGroupId(savedGroup)) setGroup(savedGroup);
+    if (savedSort !== null && isSortId(savedSort)) setSort(savedSort);
+  }, [savedView, savedGroup, savedSort]);
+
+  useEffect(() => {
+    if (settings.status !== "ready" || !hydratedRef.current) return;
+    const values = settings.values;
+    if (values.view === view && values.group === group && values.sort === sort) {
+      pendingSaveRef.current = null;
+      return;
+    }
+    pendingSaveRef.current = { view, group, sort };
+    const timer = setTimeout(() => {
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision).then((saved) => {
+        if (!saved) void current.reload();
+      });
+    }, SAVE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [view, group, sort, savedView, savedGroup, savedSort, savedRevision, settings.status]);
+
+  useEffect(() => {
+    return () => {
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (query.trim().length === 0) {
+      setDebouncedQuery("");
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const settingsSettled = settings.status !== "loading";
+  const workspace =
+    settings.status === "ready" ? settings.values.workspace ?? undefined : undefined;
+  const hiddenProjects =
+    settings.status === "ready" ? settings.values.hiddenProjects : NO_HIDDEN_PROJECTS;
+
+  const load = useCallback(
+    async (force: boolean, showRefreshing: boolean) => {
+      const requestId = ++requestRef.current;
+      if (showRefreshing) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const result = await fetchSnapshot({ workspace, force });
+        if (!mountedRef.current || requestId !== requestRef.current) return;
+        setSnapshot(result);
+        setError(null);
+        setTick(Date.now());
+      } catch (reason) {
+        if (!mountedRef.current || requestId !== requestRef.current) return;
+        setError(avenErrorText(reason instanceof Error ? reason : String(reason)));
+      } finally {
+        if (mountedRef.current && requestId === requestRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [fetchSnapshot, workspace],
+  );
+
+  useEffect(() => {
+    if (!settingsSettled) return;
+    void load(false, false);
+  }, [load, settingsSettled]);
+
+  const nowMs = tick;
+  const nowSeconds = Math.floor(nowMs / 1000);
+
+  const counts = useMemo(
+    () =>
+      viewCounts(snapshot?.tasks ?? [], {
+        search: debouncedQuery,
+        hiddenProjects,
+        nowSeconds,
+      }),
+    [snapshot, debouncedQuery, hiddenProjects, nowSeconds],
+  );
+
+  const sections = useMemo(
+    () =>
+      snapshot === null
+        ? []
+        : buildSections(snapshot.tasks, {
+            view,
+            group,
+            sort,
+            search: debouncedQuery,
+            hiddenProjects,
+            projects: snapshot.projects,
+            nowSeconds,
+          }),
+    [snapshot, view, group, sort, debouncedQuery, hiddenProjects, nowSeconds],
+  );
+
+  const rollups = useMemo(
+    () => (snapshot === null ? new Map() : epicRollups(snapshot.tasks)),
+    [snapshot],
+  );
+
+  const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
+  const hasFilters =
+    debouncedQuery.trim().length > 0 || hiddenProjects.length > 0;
+
+  const handleViewChange = (next: ViewId) => {
+    touchedRef.current = true;
+    setView(next);
+  };
+  const handleGroupChange = (next: GroupId) => {
+    touchedRef.current = true;
+    setGroup(next);
+  };
+  const handleSortChange = (next: SortId) => {
+    touchedRef.current = true;
+    setSort(next);
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setDebouncedQuery("");
+    const current = settingsRef.current;
+    if (hiddenProjects.length > 0 && current.status === "ready") {
+      void current
+        .save({ ...current.values, hiddenProjects: [] }, current.revision)
+        .then((saved) => {
+          if (!saved) void current.reload();
+        });
+    }
+  };
 
   return (
     <View style={styles.screen}>
       <AvenScreenHeader
         theme={theme}
-        compact={layout.compact}
+        compact={compact}
         query={query}
         onQueryChange={setQuery}
         onOpenSettings={() => openScreen({ screenId: SCREEN_IDS.settings })}
+        asOfLabel={asOf.label}
+        asOfTimestamp={asOf.full}
+        onRefresh={() => void load(true, true)}
+        refreshing={refreshing || loading}
       />
-      <View style={styles.body}>
-        <EmptyState
-          theme={theme}
-          compact={layout.compact}
-          title="No tasks here"
-          description="Tasks from your Aven workspace will appear here."
+      {error !== null ? (
+        <View style={styles.body}>
+          <ErrorState
+            theme={theme}
+            compact={compact}
+            message={error}
+            onRetry={() => void load(true, false)}
+            retrying={loading}
+          />
+        </View>
+      ) : (
+        <>
+          <AvenListToolbar
+            theme={theme}
+            compact={compact}
+            view={view}
+            onViewChange={handleViewChange}
+            group={group}
+            onGroupChange={handleGroupChange}
+            sort={sort}
+            onSortChange={handleSortChange}
+            counts={counts}
+            query={query}
+            onQueryChange={setQuery}
+            openMenu={openMenu}
+            onOpenMenuChange={setOpenMenu}
+          />
+          <View style={styles.body}>
+            {snapshot === null ? (
+              <LoadingState theme={theme} compact={compact} />
+            ) : (
+              <AvenTaskList
+                key={`${view}:${group}:${sort}`}
+                theme={theme}
+                compact={compact}
+                sections={sections}
+                rollups={rollups}
+                nowSeconds={nowSeconds}
+                selectedRef={selectedRef}
+                onSelectTask={(task) => setSelectedRef(task.id)}
+                hasFilters={hasFilters}
+                onClearFilters={clearFilters}
+              />
+            )}
+          </View>
+        </>
+      )}
+      {openMenu !== null && !compact ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
+          onPress={() => setOpenMenu(null)}
+          style={styles.menuScrim}
         />
-      </View>
+      ) : null}
     </View>
   );
 }

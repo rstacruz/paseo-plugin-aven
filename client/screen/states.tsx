@@ -109,7 +109,11 @@ function EmptyState({
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
           onPress={onAction}
-          style={({ pressed }) => [styles.secondaryButton, pressed && styles.iconButtonPressed]}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            styles.emptyActionButton,
+            pressed && styles.iconButtonPressed,
+          ]}
         >
           <Text style={styles.secondaryButtonText}>{actionLabel}</Text>
         </Pressable>
