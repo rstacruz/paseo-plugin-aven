@@ -771,9 +771,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     chipTagText: {
       color: t.faint,
     },
-    chipMeta: {
-      maxWidth: 190,
-    },
     chipDot: {
       width: 7,
       height: 7,
