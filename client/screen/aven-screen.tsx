@@ -2,9 +2,15 @@ import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { avenSnapshot, type AvenIssue, type AvenSnapshot } from "../../shared/contract";
+import {
+  avenSnapshot,
+  type AvenIssue,
+  type AvenSnapshot,
+  type AvenStartAgent,
+} from "../../shared/contract";
 import { SCREEN_IDS } from "../../shared/routes";
 import { avenDisplaySettings } from "../../shared/settings";
+import type { Task } from "../../shared/types";
 import {
   buildSections,
   epicRollups,
@@ -17,6 +23,8 @@ import {
   type ViewId,
 } from "../../shared/views";
 import { AvenDetailPanel } from "../detail/detail-panel";
+import { StartAgentButton } from "../launch/start-agent-button";
+import { StartAgentDialog } from "../launch/start-agent-dialog";
 import { AvenListToolbar, type ToolbarMenu } from "../list/list-toolbar";
 import { avenErrorText, formatAsOf } from "../list/format";
 import { AvenTaskList } from "../list/task-list";
@@ -32,7 +40,7 @@ const SEARCH_DEBOUNCE_MS = 150;
 const SAVE_DEBOUNCE_MS = 150;
 const NO_HIDDEN_PROJECTS: readonly string[] = [];
 
-function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
+function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScreenProps) {
   const compact = layout.compact;
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const settings = useSettings(avenDisplaySettings);
@@ -48,6 +56,7 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const [group, setGroup] = useState<GroupId>(DEFAULT_GROUP);
   const [sort, setSort] = useState<SortId>(DEFAULT_SORT);
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [launchTask, setLaunchTask] = useState<Task | null>(null);
   const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
   const [tick, setTick] = useState(() => Date.now());
   const [screenWidth, setScreenWidth] = useState<number | null>(null);
@@ -82,6 +91,14 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   }, []);
 
   const closeDetail = useCallback(() => setSelectedRef(null), []);
+  const closeLaunch = useCallback(() => setLaunchTask(null), []);
+  const handleLaunched = useCallback(
+    (result: AvenStartAgent) => {
+      setLaunchTask(null);
+      navigation?.openAgent({ agentId: result.agentId });
+    },
+    [navigation],
+  );
 
   const handleWidthFractionChange = useCallback((fraction: number) => {
     const current = settingsRef.current;
@@ -251,6 +268,17 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     [snapshot],
   );
 
+  const renderPrimaryAction = useCallback(() => {
+    if (selectedTask === null) return null;
+    return (
+      <StartAgentButton
+        theme={theme}
+        compact={compact}
+        onPress={() => setLaunchTask(selectedTask)}
+      />
+    );
+  }, [compact, selectedTask, theme]);
+
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
   const hasFilters =
     debouncedQuery.trim().length > 0 || hiddenProjects.length > 0;
@@ -366,11 +394,24 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
           initialIssue={detailCacheRef.current.get(selectedTask.ref) ?? null}
           widthFraction={settings.status === "ready" ? settings.values.detailWidthFraction : null}
           containerWidth={screenWidth}
+          renderPrimaryAction={renderPrimaryAction}
           onIssueLoaded={rememberIssue}
           onWidthFractionChange={handleWidthFractionChange}
           onClose={closeDetail}
           onOpenTask={openTaskByRef}
           canOpenTask={canOpenTask}
+        />
+      )}
+      {launchTask === null ? null : (
+        <StartAgentDialog
+          key={launchTask.id}
+          theme={theme}
+          compact={compact}
+          hostLabel={host.label}
+          workspace={workspace}
+          task={launchTask}
+          onCancel={closeLaunch}
+          onLaunched={handleLaunched}
         />
       )}
     </View>

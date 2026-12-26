@@ -1,6 +1,12 @@
 import { defineRpc, settingsRpc } from "@getpaseo/plugin";
 import { z } from "zod";
-import { avenDisplaySettings, avenLaunchSettings, avenPromptsSettings } from "./settings";
+import {
+  avenDisplaySettings,
+  avenLaunchSettings,
+  avenPromptsSettings,
+  isolationSchema,
+  launchSettingsSchema,
+} from "./settings";
 import { TASK_PRIORITIES, TASK_STATUSES } from "./types";
 
 export const AVEN_RPC_PREFIX = "aven";
@@ -203,4 +209,70 @@ export const avenIssue = defineRpc({
   name: "aven.issue",
   input: avenIssueInputSchema,
   output: avenIssueSchema,
+});
+
+
+export const avenLaunchProjectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  rootPath: z.string(),
+  supportsWorktree: z.boolean(),
+});
+export type AvenLaunchProject = z.output<typeof avenLaunchProjectSchema>;
+
+export const avenLaunchProjectRefSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  paths: z.array(z.string()),
+});
+export type AvenLaunchProjectRef = z.output<typeof avenLaunchProjectRefSchema>;
+
+export const avenSendOptionsInputSchema = z.object({
+  ref: z.string().trim().min(1),
+  workspace: z.string().trim().min(1).optional(),
+});
+export type AvenSendOptionsInput = z.output<typeof avenSendOptionsInputSchema>;
+
+export const avenSendOptionsSchema = z.object({
+  avenProject: avenLaunchProjectRefSchema,
+  matchedProjects: z.array(avenLaunchProjectSchema),
+  matchCount: z.number().int().nonnegative(),
+  defaults: launchSettingsSchema,
+});
+export type AvenSendOptions = z.output<typeof avenSendOptionsSchema>;
+
+export const avenSendOptions = defineRpc({
+  name: "aven.send-options",
+  input: avenSendOptionsInputSchema,
+  output: avenSendOptionsSchema,
+});
+
+export const avenStartAgentInputSchema = z.object({
+  ref: z.string().trim().min(1),
+  title: z.string().trim().min(1),
+  projectId: z.string().trim().min(1),
+  prompt: z.string().trim().min(1),
+  isolation: isolationSchema,
+  provider: z.string().trim().min(1),
+  model: z.string().trim().min(1),
+  modeId: z.string().trim().min(1).nullable().default(null),
+  thinkingOptionId: z.string().trim().min(1).nullable().default(null),
+  project: z.string().trim().default(""),
+  status: z.enum(TASK_STATUSES).default("todo"),
+  priority: z.enum(TASK_PRIORITIES).default("none"),
+});
+export type AvenStartAgentInput = z.output<typeof avenStartAgentInputSchema>;
+
+export const avenStartAgentSchema = z.object({
+  workspaceId: z.string(),
+  workspaceName: z.string(),
+  projectName: z.string(),
+  agentId: z.string(),
+});
+export type AvenStartAgent = z.output<typeof avenStartAgentSchema>;
+
+export const avenStartAgent = defineRpc({
+  name: "aven.start-agent",
+  input: avenStartAgentInputSchema,
+  output: avenStartAgentSchema,
 });
