@@ -109,3 +109,98 @@ export const avenSnapshot = defineRpc({
   input: avenSnapshotInputSchema,
   output: avenSnapshotSchema,
 });
+
+export const avenIssueEpicLinkSchema = z.object({
+  id: z.string(),
+  ref: z.string(),
+  title: z.string(),
+  tags: z.array(z.string()),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
+  open: z.boolean(),
+});
+
+export const avenIssueDependencyItemSchema = z.object({
+  id: z.string(),
+  ref: z.string(),
+  title: z.string(),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
+  deleted: z.boolean(),
+  unresolved: z.boolean(),
+  createdAt: z.string(),
+});
+
+export const avenIssueDependenciesSchema = z.object({
+  dependsOnOpen: z.number().int().nonnegative(),
+  dependsOnTotal: z.number().int().nonnegative(),
+  blocksOpen: z.number().int().nonnegative(),
+  blocksTotal: z.number().int().nonnegative(),
+  dependsOn: z.array(avenIssueDependencyItemSchema),
+  blocks: z.array(avenIssueDependencyItemSchema),
+});
+
+export const avenIssueRelatedTaskSchema = z.object({
+  id: z.string(),
+  ref: z.string(),
+  title: z.string(),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
+  deleted: z.boolean(),
+  linkedAt: z.string(),
+});
+
+export const avenIssueAttachmentSchema = z.object({
+  attachmentId: z.string(),
+  taskId: z.string(),
+  mediaType: z.string(),
+  byteSize: z.number().int().nonnegative(),
+  filename: z.string().nullable(),
+  altText: z.string().nullable(),
+  width: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+  createdAt: z.string(),
+  hasBlob: z.boolean(),
+});
+
+export const avenIssueSchema = z.object({
+  id: z.string(),
+  ref: z.string(),
+  title: z.string(),
+  tags: z.array(z.string()),
+  projectKey: z.string(),
+  projectPrefix: z.string(),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
+  isEpic: z.boolean(),
+  labels: z.array(z.string()),
+  metadata: z.record(z.string(), z.string()),
+  description: z.string(),
+  epicParent: avenIssueEpicLinkSchema.nullable(),
+  epicChildren: z.array(avenIssueEpicLinkSchema),
+  blockedBy: z.number().int().nonnegative(),
+  blocks: z.number().int().nonnegative(),
+  hasConflict: z.boolean(),
+  conflicts: z.array(avenTaskConflictSchema),
+  availableAt: z.string().nullable(),
+  dueOn: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  dependencies: avenIssueDependenciesSchema,
+  related: z.array(avenIssueRelatedTaskSchema),
+  notes: z.array(avenNoteSchema),
+  attachments: z.array(avenIssueAttachmentSchema),
+});
+export type AvenIssue = z.output<typeof avenIssueSchema>;
+
+export const avenIssueInputSchema = z.object({
+  ref: z.string().trim().min(1),
+  workspace: z.string().trim().min(1).optional(),
+});
+export type AvenIssueInput = z.output<typeof avenIssueInputSchema>;
+
+export const avenIssue = defineRpc({
+  name: "aven.issue",
+  input: avenIssueInputSchema,
+  output: avenIssueSchema,
+});

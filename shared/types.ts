@@ -251,12 +251,97 @@ export interface Payload {
   tasks: Task[];
 }
 
+export interface IssueEpicLink {
+  id: string;
+  ref: string;
+  title: string;
+  tags: string[];
+  status: TaskStatus;
+  priority: TaskPriority;
+  open: boolean;
+}
+
+export interface IssueDependencyItem {
+  id: string;
+  ref: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  deleted: boolean;
+  unresolved: boolean;
+  createdAt: string;
+}
+
+export interface IssueDependencies {
+  dependsOnOpen: number;
+  dependsOnTotal: number;
+  blocksOpen: number;
+  blocksTotal: number;
+  dependsOn: IssueDependencyItem[];
+  blocks: IssueDependencyItem[];
+}
+
+export interface IssueRelatedTask {
+  id: string;
+  ref: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  deleted: boolean;
+  linkedAt: string;
+}
+
+export interface IssueAttachment {
+  attachmentId: string;
+  taskId: string;
+  mediaType: string;
+  byteSize: number;
+  filename: string | null;
+  altText: string | null;
+  width: number | null;
+  height: number | null;
+  createdAt: string;
+  hasBlob: boolean;
+}
+
+/** Full `aven show <ref> --full --json` detail, ready for the detail panel. */
+export interface IssueDetail {
+  id: string;
+  ref: string;
+  title: string;
+  tags: string[];
+  projectKey: string;
+  projectPrefix: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  isEpic: boolean;
+  labels: string[];
+  metadata: Record<string, string>;
+  description: string;
+  epicParent: IssueEpicLink | null;
+  epicChildren: IssueEpicLink[];
+  blockedBy: number;
+  blocks: number;
+  hasConflict: boolean;
+  conflicts: TaskConflict[];
+  availableAt: string | null;
+  dueOn: string | null;
+  createdAt: string;
+  updatedAt: string;
+  dependencies: IssueDependencies;
+  related: IssueRelatedTask[];
+  notes: Note[];
+  attachments: IssueAttachment[];
+}
+
 export const AVEN_ERROR_CODES = [
   "missing-binary",
   "timeout",
   "exit",
   "parse",
   "invalid-output",
+  "not-found",
+  "invalid-ref",
   "unknown",
 ] as const;
 export type AvenErrorCode = (typeof AVEN_ERROR_CODES)[number];
