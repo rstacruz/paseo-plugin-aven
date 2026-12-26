@@ -771,7 +771,9 @@ export function groupTasks<T extends ViewTask>(
     if (view === "upcoming") {
       const sections: TaskGroup<T>[] = [];
       for (const def of UPCOMING_BUCKET_DEFS) {
-        const rows = tasks.filter((task) => upcomingBucket(task, nowSeconds) === def.id);
+        const rows = tasks.filter(
+          (task) => !task.isEpic && upcomingBucket(task, nowSeconds) === def.id,
+        );
         if (rows.length === 0) continue;
         if (sort === "queue") {
           rows.sort((a, b) => {

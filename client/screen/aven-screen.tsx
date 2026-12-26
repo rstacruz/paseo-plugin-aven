@@ -3,14 +3,13 @@ import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { avenSnapshot, type AvenSnapshot } from "../../shared/contract";
-import { SCREEN_IDS } from "../../shared/routes";
 import {
   hiddenProjectList,
-  projectFilterSummary,
   projectTaskCounts,
   selectNoProjects,
   toggleHiddenProject,
 } from "../../shared/filter";
+import { SCREEN_IDS } from "../../shared/routes";
 import { avenDisplaySettings } from "../../shared/settings";
 import {
   buildSections,
@@ -36,6 +35,7 @@ const DEFAULT_SORT: SortId = "queue";
 const CLOCK_TICK_MS = 30_000;
 const SEARCH_DEBOUNCE_MS = 150;
 const SAVE_DEBOUNCE_MS = 150;
+const NO_HIDDEN_PROJECTS: readonly string[] = [];
 
 interface KeyTarget {
   readonly addEventListener?: (
@@ -63,7 +63,6 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const [view, setView] = useState<ViewId>(DEFAULT_VIEW);
   const [group, setGroup] = useState<GroupId>(DEFAULT_GROUP);
   const [sort, setSort] = useState<SortId>(DEFAULT_SORT);
-  const [hiddenProjects, setHiddenProjects] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
   const [tick, setTick] = useState(() => Date.now());
@@ -71,6 +70,7 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
   const hydratedRef = useRef(false);
+  const touchedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -87,59 +87,61 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const savedView = settings.status === "ready" ? settings.values.view : null;
   const savedGroup = settings.status === "ready" ? settings.values.group : null;
   const savedSort = settings.status === "ready" ? settings.values.sort : null;
-  const savedHidden =
-    settings.status === "ready" ? settings.values.hiddenProjects : null;
   const savedRevision = settings.status === "ready" ? settings.revision : null;
+  const settingsRef = useRef(settings);
+  const pendingSaveRef = useRef<{ view: ViewId; group: GroupId; sort: SortId } | null>(null);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     if (savedView === null || hydratedRef.current) return;
     hydratedRef.current = true;
+    if (touchedRef.current) return;
     if (isViewId(savedView)) setView(savedView);
     if (savedGroup !== null && isGroupId(savedGroup)) setGroup(savedGroup);
     if (savedSort !== null && isSortId(savedSort)) setSort(savedSort);
-    if (savedHidden !== null) setHiddenProjects(new Set(savedHidden));
-  }, [savedView, savedGroup, savedSort, savedHidden]);
+  }, [savedView, savedGroup, savedSort]);
 
   useEffect(() => {
     if (settings.status !== "ready" || !hydratedRef.current) return;
     const values = settings.values;
-    const savedHiddenProjects = values.hiddenProjects;
-    const sameHidden =
-      savedHiddenProjects.length === hiddenProjects.size &&
-      savedHiddenProjects.every((key) => hiddenProjects.has(key));
-    if (
-      values.view === view &&
-      values.group === group &&
-      values.sort === sort &&
-      sameHidden
-    ) {
+    if (values.view === view && values.group === group && values.sort === sort) {
+      pendingSaveRef.current = null;
       return;
     }
+    pendingSaveRef.current = { view, group, sort };
     const timer = setTimeout(() => {
-      if (settings.status !== "ready") return;
-      void settings.save(
-        {
-          ...settings.values,
-          view,
-          group,
-          sort,
-          hiddenProjects: hiddenProjectList(hiddenProjects),
-        },
-        settings.revision,
-      );
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision).then((saved) => {
+        if (!saved) void current.reload();
+      });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [
-    view,
-    group,
-    sort,
-    hiddenProjects,
-    savedView,
-    savedGroup,
-    savedSort,
-    savedRevision,
-    settings.status,
-  ]);
+  }, [view, group, sort, savedView, savedGroup, savedSort, savedRevision, settings.status]);
+
+  useEffect(() => {
+    return () => {
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (query.trim().length === 0) {
+      setDebouncedQuery("");
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     if (openMenu === null) return;
@@ -155,17 +157,12 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     };
   }, [openMenu]);
 
-  useEffect(() => {
-    if (query.trim().length === 0) {
-      setDebouncedQuery("");
-      return;
-    }
-    const timer = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query]);
-
+  const settingsSettled = settings.status !== "loading";
   const workspace =
     settings.status === "ready" ? settings.values.workspace ?? undefined : undefined;
+  const hiddenProjects =
+    settings.status === "ready" ? settings.values.hiddenProjects : NO_HIDDEN_PROJECTS;
+  const hiddenProjectSet = useMemo(() => new Set(hiddenProjects), [hiddenProjects]);
 
   const load = useCallback(
     async (force: boolean, showRefreshing: boolean) => {
@@ -192,8 +189,9 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   );
 
   useEffect(() => {
+    if (!settingsSettled) return;
     void load(false, false);
-  }, [load]);
+  }, [load, settingsSettled]);
 
   const nowMs = tick;
   const nowSeconds = Math.floor(nowMs / 1000);
@@ -241,25 +239,57 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   );
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
-  const projectSummary = useMemo(
-    () => projectFilterSummary(snapshot?.projects ?? [], hiddenProjects),
-    [snapshot, hiddenProjects],
-  );
   const hasFilters =
-    debouncedQuery.trim().length > 0 || projectSummary.hiddenCount > 0;
+    debouncedQuery.trim().length > 0 || hiddenProjects.length > 0;
+
+  const handleViewChange = (next: ViewId) => {
+    touchedRef.current = true;
+    setView(next);
+  };
+  const handleGroupChange = (next: GroupId) => {
+    touchedRef.current = true;
+    setGroup(next);
+  };
+  const handleSortChange = (next: SortId) => {
+    touchedRef.current = true;
+    setSort(next);
+  };
+
+  const saveHiddenProjects = (next: ReadonlySet<string>) => {
+    const current = settingsRef.current;
+    if (current.status !== "ready") return;
+    void current
+      .save(
+        { ...current.values, hiddenProjects: hiddenProjectList(next) },
+        current.revision,
+      )
+      .then((saved) => {
+        if (!saved) void current.reload();
+      });
+  };
+
+  const toggleProject = (key: string) => {
+    const current = settingsRef.current;
+    const hidden =
+      current.status === "ready" ? current.values.hiddenProjects : hiddenProjects;
+    saveHiddenProjects(toggleHiddenProject(new Set(hidden), key));
+  };
+  const showAllProjects = () => saveHiddenProjects(new Set<string>());
+  const hideAllProjects = () =>
+    saveHiddenProjects(selectNoProjects(snapshot?.projects ?? []));
 
   const clearFilters = () => {
     setQuery("");
     setDebouncedQuery("");
-    setHiddenProjects(new Set<string>());
-    setOpenMenu(null);
+    const current = settingsRef.current;
+    if (hiddenProjects.length > 0 && current.status === "ready") {
+      void current
+        .save({ ...current.values, hiddenProjects: [] }, current.revision)
+        .then((saved) => {
+          if (!saved) void current.reload();
+        });
+    }
   };
-  const toggleProject = (key: string) => {
-    setHiddenProjects((current) => toggleHiddenProject(current, key));
-  };
-  const showAllProjects = () => setHiddenProjects(new Set<string>());
-  const hideAllProjects = () =>
-    setHiddenProjects(selectNoProjects(snapshot?.projects ?? []));
 
   return (
     <View style={styles.screen}>
@@ -290,16 +320,16 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             theme={theme}
             compact={compact}
             view={view}
-            onViewChange={setView}
+            onViewChange={handleViewChange}
             group={group}
-            onGroupChange={setGroup}
+            onGroupChange={handleGroupChange}
             sort={sort}
-            onSortChange={setSort}
+            onSortChange={handleSortChange}
             counts={counts}
             query={query}
             onQueryChange={setQuery}
             projects={snapshot?.projects ?? []}
-            hiddenProjects={hiddenProjects}
+            hiddenProjects={hiddenProjectSet}
             projectCounts={projectCounts}
             onToggleProject={toggleProject}
             onSelectAllProjects={showAllProjects}
