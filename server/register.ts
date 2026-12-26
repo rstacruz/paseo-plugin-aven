@@ -39,7 +39,10 @@ export function contributeServer(server: PluginServerContext) {
     return () => watcher.stop();
   });
   server.handle(avenAttachment, async (input) => {
-    const result = await attachments.fetch(input.attachmentId);
+    const result = await attachments.fetch(input.attachmentId, {
+      workspace: input.workspace,
+      allowNonImage: input.allowNonImage,
+    });
     if (!result.ok) throw result.error;
     return result.attachment;
   });

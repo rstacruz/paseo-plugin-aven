@@ -46,6 +46,11 @@ export function attachmentDataUri(payload: {
   return `data:${payload.mimeType};base64,${payload.content}`;
 }
 
+export function attachmentPreviewKey(attachmentId: string, workspace?: string | null) {
+  const trimmed = workspace?.trim() ?? "";
+  return trimmed.length > 0 ? `${trimmed}\u0000${attachmentId}` : attachmentId;
+}
+
 export function formatByteSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${SIZE_UNITS[0]}`;

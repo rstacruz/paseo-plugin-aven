@@ -36,6 +36,7 @@ import { AvenListToolbar, type ToolbarMenu } from "../list/list-toolbar";
 import { avenErrorText, formatAsOf } from "../list/format";
 import { AvenTaskList } from "../list/task-list";
 import { createAvenStyles } from "../theme/styles";
+import { rememberSnapshot, snapshotCacheKey } from "../snapshot-cache";
 import { AvenScreenHeader } from "./screen-header";
 import { ErrorState, LoadingState } from "./states";
 
@@ -223,6 +224,7 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
         const result = await fetchSnapshot({ workspace, force, closedDays });
         if (!mountedRef.current || requestId !== requestRef.current) return;
         setSnapshot(result);
+        rememberSnapshot(snapshotCacheKey({ workspace, closedDays }), result);
         setError(null);
         setTick(Date.now());
       } catch (reason) {
@@ -254,6 +256,7 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     if (!mountedRef.current || !settingsSettled || loadingRef.current) return;
     if (snapshot !== null && snapshot.generatedAt > nextSnapshot.generatedAt) return;
     setSnapshot(nextSnapshot);
+    rememberSnapshot(snapshotCacheKey({ workspace, closedDays }), nextSnapshot);
     setError(null);
     setLoading(false);
     setRefreshing(false);
