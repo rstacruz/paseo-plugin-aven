@@ -31,6 +31,7 @@ function ProjectFilterPanel({
   counts,
   query,
   onQueryChange,
+  onDismiss,
   onToggleProject,
   onSelectAll,
   onSelectNone,
@@ -42,6 +43,7 @@ function ProjectFilterPanel({
   readonly counts: ReadonlyMap<string, number>;
   readonly query: string;
   onQueryChange(value: string): void;
+  onDismiss(): void;
   onToggleProject(key: string): void;
   onSelectAll(): void;
   onSelectNone(): void;
@@ -80,6 +82,9 @@ function ProjectFilterPanel({
         value={query}
         onChangeText={onQueryChange}
         placeholder="Filter projects…"
+        onKeyPress={(event) => {
+          if (event.nativeEvent.key === "Escape") onDismiss();
+        }}
         placeholderTextColor={tokens.faint}
         accessibilityLabel="Filter projects by name"
         autoCapitalize="none"
@@ -162,7 +167,6 @@ export function ProjectFilter({
   const summary = useMemo(() => projectFilterSummary(projects, hidden), [projects, hidden]);
   const [query, setQuery] = useState("");
 
-  // The search resets on close so reopening the popover never keeps a hidden scoped list.
   useEffect(() => {
     if (!open) setQuery("");
   }, [open]);
@@ -223,6 +227,7 @@ export function ProjectFilter({
               counts={counts}
               query={query}
               onQueryChange={setQuery}
+              onDismiss={() => onOpenChange(false)}
               onToggleProject={onToggleProject}
               onSelectAll={onSelectAll}
               onSelectNone={onSelectNone}
@@ -246,6 +251,7 @@ export function ProjectFilter({
             counts={counts}
             query={query}
             onQueryChange={setQuery}
+            onDismiss={() => onOpenChange(false)}
             onToggleProject={onToggleProject}
             onSelectAll={onSelectAll}
             onSelectNone={onSelectNone}

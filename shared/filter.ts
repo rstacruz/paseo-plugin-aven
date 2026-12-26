@@ -1,7 +1,7 @@
 import type { Project, Task } from "./types";
 import { filterTasks, type ViewFilterOptions, type ViewId } from "./views";
 
-/** Hidden projects are stored by key, so a project new to the snapshot starts visible. */
+/** New projects start visible; hidden keys are project keys */
 export function projectFilterSummary(
   projects: readonly Project[],
   hidden: ReadonlySet<string>,
@@ -30,7 +30,7 @@ export function selectNoProjects(projects: readonly Project[]) {
   return new Set(projects.map((project) => project.key));
 }
 
-/** Persist a deterministic, duplicate-free hidden set. */
+/** Sorted, unique hidden project keys */
 export function hiddenProjectList(hidden: Iterable<string>) {
   return [...new Set(hidden)].sort();
 }
@@ -41,7 +41,7 @@ export function filterProjects(projects: readonly Project[], query: string) {
   return projects.filter((project) => project.name.toLowerCase().includes(needle));
 }
 
-/** Per-project task counts for the active view and search, ignoring the project filter. */
+/** Per-project counts for view and search; ignores hidden projects */
 export function projectTaskCounts(
   tasks: readonly Task[],
   view: ViewId,

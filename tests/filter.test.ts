@@ -44,7 +44,7 @@ describe("project filter hidden set", () => {
     );
   });
 
-  it("labels partially hidden projects as N/M projects and lists visible dots", () => {
+  it("labels partially hidden projects as N/M projects and lists visible projects", () => {
     const hidden = new Set(["work"]);
     const summary = projectFilterSummary(projects, hidden);
     assert.equal(summary.label, "1/2 projects");
