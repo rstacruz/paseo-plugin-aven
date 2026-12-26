@@ -2,7 +2,7 @@ import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { avenSnapshot, type AvenSnapshot } from "../../shared/contract";
+import { avenSnapshot, type AvenIssue, type AvenSnapshot } from "../../shared/contract";
 import { SCREEN_IDS } from "../../shared/routes";
 import { avenDisplaySettings } from "../../shared/settings";
 import {
@@ -16,6 +16,7 @@ import {
   type SortId,
   type ViewId,
 } from "../../shared/views";
+import { AvenDetailPanel } from "../detail/detail-panel";
 import { AvenListToolbar, type ToolbarMenu } from "../list/list-toolbar";
 import { avenErrorText, formatAsOf } from "../list/format";
 import { AvenTaskList } from "../list/task-list";
@@ -49,6 +50,7 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
   const [tick, setTick] = useState(() => Date.now());
+  const [screenWidth, setScreenWidth] = useState<number | null>(null);
 
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
@@ -73,6 +75,32 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const savedRevision = settings.status === "ready" ? settings.revision : null;
   const settingsRef = useRef(settings);
   const pendingSaveRef = useRef<{ view: ViewId; group: GroupId; sort: SortId } | null>(null);
+  const detailCacheRef = useRef(new Map<string, AvenIssue>());
+
+  const rememberIssue = useCallback((issue: AvenIssue) => {
+    detailCacheRef.current.set(issue.ref, issue);
+  }, []);
+
+  const closeDetail = useCallback(() => setSelectedRef(null), []);
+
+  const handleWidthFractionChange = useCallback((fraction: number) => {
+    const current = settingsRef.current;
+    if (current.status !== "ready") return;
+    const pending = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    void current
+      .save(
+        {
+          ...current.values,
+          ...(pending ?? {}),
+          detailWidthFraction: fraction,
+        },
+        current.revision,
+      )
+      .then((saved) => {
+        if (!saved) void current.reload();
+      });
+  }, []);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -195,6 +223,34 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     [snapshot],
   );
 
+  const selectedTask = useMemo(
+    () =>
+      selectedRef === null || snapshot === null
+        ? null
+        : snapshot.tasks.find((task) => task.id === selectedRef) ?? null,
+    [selectedRef, snapshot],
+  );
+
+  const epicTask = useMemo(() => {
+    if (selectedTask?.epicId === null || selectedTask?.epicId === undefined || snapshot === null) {
+      return null;
+    }
+    return snapshot.tasks.find((task) => task.id === selectedTask.epicId) ?? null;
+  }, [selectedTask, snapshot]);
+
+  const canOpenTask = useCallback(
+    (ref: string) => snapshot?.tasks.some((task) => task.ref === ref) ?? false,
+    [snapshot],
+  );
+
+  const openTaskByRef = useCallback(
+    (ref: string) => {
+      const target = snapshot?.tasks.find((task) => task.ref === ref);
+      if (target !== undefined) setSelectedRef(target.id);
+    },
+    [snapshot],
+  );
+
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
   const hasFilters =
     debouncedQuery.trim().length > 0 || hiddenProjects.length > 0;
@@ -226,7 +282,10 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   };
 
   return (
-    <View style={styles.screen}>
+    <View
+      style={styles.screen}
+      onLayout={(event) => setScreenWidth(event.nativeEvent.layout.width)}
+    >
       <AvenScreenHeader
         theme={theme}
         compact={compact}
@@ -293,6 +352,27 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
           style={styles.menuScrim}
         />
       ) : null}
+      {selectedTask === null ? null : (
+        <AvenDetailPanel
+          key={selectedTask.id}
+          theme={theme}
+          compact={compact}
+          task={selectedTask}
+          epicTask={epicTask}
+          projectName={selectedTask.project}
+          snapshotGeneratedAt={snapshot?.generatedAt ?? null}
+          nowMs={nowMs}
+          workspace={workspace}
+          initialIssue={detailCacheRef.current.get(selectedTask.ref) ?? null}
+          widthFraction={settings.status === "ready" ? settings.values.detailWidthFraction : null}
+          containerWidth={screenWidth}
+          onIssueLoaded={rememberIssue}
+          onWidthFractionChange={handleWidthFractionChange}
+          onClose={closeDetail}
+          onOpenTask={openTaskByRef}
+          canOpenTask={canOpenTask}
+        />
+      )}
     </View>
   );
 }
