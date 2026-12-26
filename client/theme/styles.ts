@@ -291,7 +291,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       minWidth: 0,
     },
     compactControlButton: {
-      flex: 1,
+      alignSelf: "stretch" as const,
     },
     controlButtonPressed: {
       backgroundColor: t.raised,
@@ -544,7 +544,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       flex: 1,
     },
     listWrap: {
-      flex: 1,
+      flexGrow: 1,
       paddingHorizontal: compact ? 12 : 18,
       paddingTop: compact ? 12 : 14,
       paddingBottom: compact ? 20 : 28,
