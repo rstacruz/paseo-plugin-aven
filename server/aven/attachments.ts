@@ -22,6 +22,7 @@ export interface AttachmentData {
 export interface AttachmentRunnerInput {
   readonly attachmentId: string;
   readonly outputPath: string;
+  readonly workspace?: string;
 }
 
 export type AttachmentRunner = (input: AttachmentRunnerInput) => Promise<RunAvenResult>;
@@ -38,6 +39,8 @@ export interface AttachmentFetchOptions extends Omit<RunAvenOptions, "label"> {
   readonly maxBytes?: number;
   readonly label?: string;
   readonly contentCache?: ReadonlyMap<string, CachedAttachmentContent>;
+  readonly workspace?: string | null;
+  readonly allowNonImage?: boolean;
 }
 
 export type AttachmentResult =
@@ -118,9 +121,12 @@ function classifyCliError(error: AvenError, attachmentId: string): AvenError {
 function runAttachmentCli(
   attachmentId: string,
   outputPath: string,
+  workspace: string | undefined,
   options: AttachmentFetchOptions,
 ) {
-  return runAven(["attachment", "get", attachmentId, "--output", outputPath, "--json"], {
+  const args = ["attachment", "get", attachmentId, "--output", outputPath, "--json"];
+  if (workspace !== undefined) args.push("--workspace", workspace);
+  return runAven(args, {
     env: options.env,
     bin: options.bin,
     cwd: options.cwd,
@@ -139,6 +145,8 @@ export async function fetchAttachmentImage(
     return fail("invalid-attachment", "An attachment id is required.");
   }
   const maxBytes = options.maxBytes ?? MAX_ATTACHMENT_BYTES;
+  const workspace = options.workspace?.trim() || undefined;
+  const allowNonImage = options.allowNonImage === true;
 
   let dir: string;
   try {
@@ -154,8 +162,8 @@ export async function fetchAttachmentImage(
     const outputPath = join(dir, "attachment.bin");
     const run =
       options.runner !== undefined
-        ? await options.runner({ attachmentId, outputPath })
-        : await runAttachmentCli(attachmentId, outputPath, options);
+        ? await options.runner({ attachmentId, outputPath, workspace })
+        : await runAttachmentCli(attachmentId, outputPath, workspace, options);
     if (!run.ok) return { ok: false, error: classifyCliError(run.error, attachmentId) };
 
     let parsed: z.output<typeof attachmentMetadataSchema>;
@@ -179,22 +187,25 @@ export async function fetchAttachmentImage(
     }
 
     const mimeType = parsed.media_type.trim();
-    if (!/^image\/[a-z0-9.+-]+$/i.test(mimeType)) {
+    if (!allowNonImage && !/^image\/[a-z0-9.+-]+$/i.test(mimeType)) {
       return fail(
         "unsupported-media",
         `Attachment ${attachmentId} is not an image (${mimeType || "unknown type"}).`,
         { stderr: run.stderr },
       );
     }
+    const resolvedMimeType = mimeType || "application/octet-stream";
     if (Boolean(parsed.deleted)) {
       return fail("not-found", `Attachment ${attachmentId} was deleted.`, {
         stderr: run.stderr,
       });
     }
     if (parsed.has_blob !== undefined && !parsed.has_blob) {
-      return fail("missing-blob", `Attachment ${attachmentId} has no stored image bytes.`, {
-        stderr: run.stderr,
-      });
+      return fail(
+        "missing-blob",
+        `Attachment ${attachmentId} has no stored ${allowNonImage ? "file" : "image"} bytes.`,
+        { stderr: run.stderr },
+      );
     }
     if (parsed.byte_size > maxBytes) {
       return fail(
@@ -211,7 +222,7 @@ export async function fetchAttachmentImage(
     if (
       cachedContent !== undefined &&
       metadataSha !== undefined &&
-      cachedContent.mimeType === mimeType
+      cachedContent.mimeType === resolvedMimeType
     ) {
       if (cachedContent.byteSize > maxBytes) {
         return fail(
@@ -228,9 +239,11 @@ export async function fetchAttachmentImage(
         fileSize = (await stat(outputPath)).size;
       } catch (error) {
         if (isNotFound(error)) {
-          return fail("missing-blob", `Attachment ${attachmentId} has no image bytes to read.`, {
-            stderr: run.stderr,
-          });
+          return fail(
+            "missing-blob",
+            `Attachment ${attachmentId} has no ${allowNonImage ? "file" : "image"} bytes to read.`,
+            { stderr: run.stderr },
+          );
         }
         return fail(
           "invalid-output",
@@ -250,9 +263,11 @@ export async function fetchAttachmentImage(
         bytes = await readFile(outputPath);
       } catch (error) {
         if (isNotFound(error)) {
-          return fail("missing-blob", `Attachment ${attachmentId} has no image bytes to read.`, {
-            stderr: run.stderr,
-          });
+          return fail(
+            "missing-blob",
+            `Attachment ${attachmentId} has no ${allowNonImage ? "file" : "image"} bytes to read.`,
+            { stderr: run.stderr },
+          );
         }
         return fail(
           "invalid-output",
@@ -273,7 +288,7 @@ export async function fetchAttachmentImage(
 
     const attachment: AttachmentData = {
       encoding: "base64",
-      mimeType,
+      mimeType: resolvedMimeType,
       content,
       filename: parsed.filename?.trim() || null,
       altText: parsed.alt_text?.trim() || null,
@@ -288,6 +303,11 @@ export async function fetchAttachmentImage(
 
 export interface AvenAttachmentServiceOptions extends AttachmentFetchOptions {}
 
+export interface AttachmentServiceFetchOptions {
+  readonly workspace?: string | null;
+  readonly allowNonImage?: boolean;
+}
+
 /** Lazy attachment loader with a daemon-lifetime sha256 cache and per-id single-flight. */
 export class AvenAttachmentService {
   private readonly options: AttachmentFetchOptions;
@@ -299,12 +319,19 @@ export class AvenAttachmentService {
     this.options = options;
   }
 
-  async fetch(attachmentIdInput: string): Promise<AttachmentResult> {
+  async fetch(
+    attachmentIdInput: string,
+    options: AttachmentServiceFetchOptions = {},
+  ): Promise<AttachmentResult> {
     const attachmentId = attachmentIdInput.trim();
     if (attachmentId.length === 0) {
       return fail("invalid-attachment", "An attachment id is required.");
     }
-    const cached = this.byId.get(attachmentId);
+    const workspace = (options.workspace ?? this.options.workspace)?.trim() || undefined;
+    const allowNonImage =
+      options.allowNonImage ?? this.options.allowNonImage ?? false;
+    const cacheKey = `${workspace ?? ""}\u0000${allowNonImage ? "file" : "image"}\u0000${attachmentId}`;
+    const cached = this.byId.get(cacheKey);
     if (cached !== undefined) {
       return {
         ok: true,
@@ -316,15 +343,17 @@ export class AvenAttachmentService {
       };
     }
 
-    const pending = this.inFlight.get(attachmentId);
+    const pending = this.inFlight.get(cacheKey);
     if (pending !== undefined) return pending;
 
     const load = fetchAttachmentImage(attachmentId, {
       ...this.options,
+      workspace,
+      allowNonImage,
       contentCache: this.contentBySha256,
     }).then((result) => {
       if (result.ok) {
-        this.byId.set(attachmentId, {
+        this.byId.set(cacheKey, {
           attachment: result.attachment,
           sha256: result.sha256,
         });
@@ -336,11 +365,11 @@ export class AvenAttachmentService {
       }
       return result;
     });
-    this.inFlight.set(attachmentId, load);
+    this.inFlight.set(cacheKey, load);
     try {
       return await load;
     } finally {
-      if (this.inFlight.get(attachmentId) === load) this.inFlight.delete(attachmentId);
+      if (this.inFlight.get(cacheKey) === load) this.inFlight.delete(cacheKey);
     }
   }
 

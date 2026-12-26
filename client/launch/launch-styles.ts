@@ -5,7 +5,7 @@ import { avenTokens } from "../theme/tokens";
 export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
   const t = avenTokens(theme);
   const popShadow = {
-    shadowColor: "#000",
+    shadowColor: t.shadow,
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -90,7 +90,7 @@ export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
     },
     projectList: {
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.line,
       borderRadius: 8,
       overflow: "hidden" as const,
       backgroundColor: t.page,
@@ -148,7 +148,7 @@ export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
     },
     projectBadgePlain: {
       color: t.muted,
-      borderColor: t.line,
+      borderColor: t.line2,
       backgroundColor: "transparent",
     },
     segmented: {
@@ -236,7 +236,7 @@ export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
     },
     optionList: {
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.line,
       borderRadius: 8,
       backgroundColor: t.pop,
       overflow: "hidden" as const,

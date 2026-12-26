@@ -5,10 +5,10 @@ import { avenMonoFont, AVEN_TYPE } from "./typography";
 
 export function createAvenStyles(theme: PluginTheme, compact: boolean) {
   const t = avenTokens(theme);
-  const hoverBg = t.dark ? "rgba(255,255,255,0.035)" : "rgba(60,50,40,0.045)";
-  const linkColor = t.dark ? "#7cc0ff" : "#2563c9";
+  const hoverBg = t.hoverBg;
+  const linkColor = t.linkColor;
   const popShadow = {
-    shadowColor: "#000",
+    shadowColor: t.shadow,
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -203,7 +203,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       minWidth: 196,
       backgroundColor: t.pop,
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.line,
       borderRadius: 9,
       padding: 4,
       zIndex: 70,
@@ -291,7 +291,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       minWidth: 0,
     },
     compactControlButton: {
-      flex: 1,
+      alignSelf: "stretch" as const,
     },
     controlButtonPressed: {
       backgroundColor: t.raised,
@@ -327,7 +327,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       width: 282,
       backgroundColor: t.pop,
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.line,
       borderRadius: 10,
       padding: 8,
       zIndex: 70,
@@ -459,7 +459,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       minWidth: 148,
       backgroundColor: t.pop,
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.line,
       borderRadius: 9,
       padding: 4,
       zIndex: 70,
@@ -544,7 +544,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       flex: 1,
     },
     listWrap: {
-      flex: 1,
+      flexGrow: 1,
       paddingHorizontal: compact ? 12 : 18,
       paddingTop: compact ? 12 : 14,
       paddingBottom: compact ? 20 : 28,
@@ -572,6 +572,20 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       minWidth: 0,
     },
     groupHeadPressed: {
+      backgroundColor: t.raised,
+    },
+    groupHeadCollapsed: {
+      borderBottomWidth: 0,
+    },
+    groupToggle: {
+      width: 20,
+      height: 20,
+      borderRadius: 5,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      flexShrink: 0,
+    },
+    groupTogglePressed: {
       backgroundColor: t.raised,
     },
     groupName: {
@@ -757,9 +771,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     chipTagText: {
       color: t.faint,
     },
-    chipMeta: {
-      maxWidth: 190,
-    },
     chipDot: {
       width: 7,
       height: 7,
@@ -818,7 +829,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       maxWidth: 560,
       backgroundColor: t.panel,
       borderWidth: 1,
-      borderColor: t.line,
+      borderColor: t.bad,
       borderRadius: 10,
       padding: 16,
       gap: 10,
@@ -927,8 +938,8 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       zIndex: 80,
       backgroundColor: t.panel,
       borderLeftWidth: 1,
-      borderLeftColor: t.line2,
-      shadowColor: "#000",
+      borderLeftColor: t.line,
+      shadowColor: t.shadow,
       shadowOpacity: 0.35,
       shadowRadius: 20,
       shadowOffset: { width: -12, height: 0 },
@@ -1210,7 +1221,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     },
     mdQuote: {
       borderLeftWidth: 2,
-      borderLeftColor: t.line2,
+      borderLeftColor: t.line,
       paddingLeft: 8,
       gap: 5,
     },
@@ -1406,6 +1417,9 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     detailAttachmentRowFirst: {
       borderTopWidth: 0,
     },
+    detailAttachmentRowPressed: {
+      backgroundColor: t.raised,
+    },
     detailAttachmentName: {
       flex: 1,
       minWidth: 0,
@@ -1461,7 +1475,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     },
     detailErrorBanner: {
       borderWidth: 1,
-      borderColor: t.line2,
+      borderColor: t.bad,
       borderRadius: 7,
       backgroundColor: t.page,
       paddingHorizontal: 9,
@@ -1479,7 +1493,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       bottom: 0,
       left: 0,
       zIndex: 120,
-      backgroundColor: "rgba(5, 5, 5, 0.88)",
+      backgroundColor: t.overlay,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       padding: compact ? 16 : 24,
@@ -1505,7 +1519,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       flex: 1,
     },
     lightboxCaption: {
-      color: "#dedbd4",
+      color: t.ink,
       fontSize: 11.5,
       lineHeight: 16,
       textAlign: "center" as const,
@@ -1519,20 +1533,21 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       height: 32,
       borderRadius: 7,
       borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.22)",
-      backgroundColor: "rgba(0, 0, 0, 0.35)",
+      borderColor: t.line2,
+      backgroundColor: t.chrome,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       zIndex: 2,
     },
     lightboxClosePressed: {
-      backgroundColor: "rgba(255, 255, 255, 0.14)",
+      backgroundColor: t.raised,
     },
   };
 }
 
 export function createSettingsStyles(theme: PluginTheme, compact: boolean) {
   const colors = theme.colors;
+  const t = avenTokens(theme);
   return {
     screen: {
       flex: 1,
@@ -1540,17 +1555,301 @@ export function createSettingsStyles(theme: PluginTheme, compact: boolean) {
     },
     content: {
       padding: compact ? 16 : 24,
-      gap: 16,
+      paddingBottom: compact ? 32 : 48,
+    },
+    column: {
+      width: "100%" as const,
+      maxWidth: 860,
+      alignSelf: "center" as const,
+      gap: compact ? 14 : 18,
+    },
+    titleRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      flexWrap: "wrap" as const,
+      gap: 8,
     },
     title: {
       color: colors.foreground,
-      fontSize: 20,
-      lineHeight: 26,
+      fontSize: compact ? 22 : 24,
+      lineHeight: compact ? 28 : 30,
       fontWeight: "600" as const,
     },
-    body: {
+    hostPill: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 4,
+      borderWidth: 1,
+      borderColor: t.line2,
+      backgroundColor: colors.surface1,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
+    hostPillText: {
+      color: colors.foregroundMuted,
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "500" as const,
+    },
+    subtitle: {
       color: colors.foregroundMuted,
       fontSize: 13,
+      lineHeight: 18,
+    },
+    sectionIntro: {
+      color: colors.foregroundMuted,
+      fontSize: 12,
+      lineHeight: 17,
+      marginBottom: 8,
+    },
+    promptEditor: {
+      gap: 10,
+    },
+    field: {
+      gap: 6,
+    },
+    fieldLabel: {
+      color: colors.foreground,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "600" as const,
+    },
+    helper: {
+      color: colors.foregroundMuted,
+      fontSize: 11.5,
+      lineHeight: 16,
+    },
+    error: {
+      color: colors.statusDanger,
+      fontSize: 11.5,
+      lineHeight: 16,
+    },
+    placeholderRow: {
+      flexDirection: "row" as const,
+      flexWrap: "wrap" as const,
+      gap: 6,
+    },
+    placeholderChip: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 4,
+      borderWidth: 1,
+      borderColor: t.line2,
+      backgroundColor: colors.surface1,
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+    },
+    placeholderToken: {
+      color: colors.accent,
+      fontFamily: avenMonoFont,
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "600" as const,
+    },
+    placeholderText: {
+      color: colors.foregroundMuted,
+      fontSize: 11,
+      lineHeight: 14,
+    },
+    textArea: {
+      color: colors.foreground,
+      borderWidth: 1,
+      borderColor: t.line2,
+      borderRadius: 8,
+      backgroundColor: colors.surface1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      fontSize: 13,
+      lineHeight: 18,
+      minHeight: compact ? 120 : 140,
+      textAlignVertical: "top" as const,
+    },
+    promptInput: {
+      fontFamily: avenMonoFont,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    previewBox: {
+      borderWidth: 1,
+      borderColor: t.line,
+      borderRadius: 8,
+      backgroundColor: colors.surface1,
+      paddingHorizontal: 10,
+      paddingVertical: 9,
+      gap: 5,
+    },
+    previewHeader: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "space-between" as const,
+      flexWrap: "wrap" as const,
+      gap: 6,
+    },
+    previewLabel: {
+      color: colors.foregroundMuted,
+      fontSize: 10,
+      lineHeight: 13,
+      fontWeight: "600" as const,
+      letterSpacing: 0.6,
+      textTransform: "uppercase" as const,
+    },
+    previewMeta: {
+      color: colors.foregroundMuted,
+      fontFamily: avenMonoFont,
+      fontSize: 10,
+      lineHeight: 13,
+    },
+    previewText: {
+      color: colors.foreground,
+      fontFamily: avenMonoFont,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    inlineEdit: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      flexWrap: "wrap" as const,
+      gap: 6,
+    },
+    closedDaysInput: {
+      width: 72,
+      color: colors.foreground,
+      borderWidth: 1,
+      borderColor: t.line2,
+      borderRadius: 8,
+      backgroundColor: colors.surface1,
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+      fontSize: 13,
+      lineHeight: 18,
+      textAlign: "center" as const,
+    },
+    workspaceInput: {
+      flexGrow: 1,
+      flexBasis: compact ? ("100%" as const) : 200,
+      minWidth: 140,
+      color: colors.foreground,
+      borderWidth: 1,
+      borderColor: t.line2,
+      borderRadius: 8,
+      backgroundColor: colors.surface1,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    buttonRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      flexWrap: "wrap" as const,
+      gap: 8,
+    },
+    button: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      gap: 5,
+      backgroundColor: colors.accent,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: 7,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    buttonPressed: {
+      opacity: 0.82,
+    },
+    buttonDisabled: {
+      opacity: 0.5,
+    },
+    buttonText: {
+      color: colors.accentForeground,
+      fontSize: 12.5,
+      lineHeight: 16,
+      fontWeight: "600" as const,
+    },
+    secondaryButton: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      gap: 5,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: t.line2,
+      borderRadius: 7,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    secondaryButtonPressed: {
+      opacity: 0.75,
+    },
+    secondaryButtonText: {
+      color: colors.foreground,
+      fontSize: 12.5,
+      lineHeight: 16,
+      fontWeight: "500" as const,
+    },
+    banner: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      flexWrap: "wrap" as const,
+      gap: 8,
+      padding: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.bad,
+      backgroundColor: colors.surface1,
+    },
+    bannerText: {
+      color: colors.statusDanger,
+      fontSize: 12,
+      lineHeight: 16,
+      flexGrow: 1,
+      flexBasis: 140,
+      minWidth: 0,
+    },
+    link: {
+      color: colors.accent,
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "600" as const,
+    },
+    muted: {
+      color: colors.foregroundMuted,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    mappingBody: {
+      gap: 8,
+    },
+    mappingParagraph: {
+      color: colors.foregroundMuted,
+      fontSize: 12.5,
+      lineHeight: 18,
+    },
+    mappingCode: {
+      color: colors.foreground,
+      fontFamily: avenMonoFont,
+      fontSize: 11.5,
+      lineHeight: 16,
+    },
+    mappingBullet: {
+      flexDirection: "row" as const,
+      alignItems: "flex-start" as const,
+      gap: 6,
+    },
+    mappingBulletDot: {
+      color: colors.foregroundMuted,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    mappingBulletText: {
+      flex: 1,
+      minWidth: 0,
+      color: colors.foregroundMuted,
+      fontSize: 12,
       lineHeight: 18,
     },
   };

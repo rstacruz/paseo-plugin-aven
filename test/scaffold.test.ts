@@ -24,9 +24,8 @@ import {
   launchSettingsSchema,
   promptsSettingsSchema,
 } from "../shared/settings";
+import { DEFAULT_CLOSED_DAYS } from "../shared/types";
 import {
-  AVEN_DARK_TOKENS,
-  AVEN_LIGHT_TOKENS,
   AVEN_PROJECT_DARK,
   AVEN_PROJECT_LIGHT,
   avenTokens,
@@ -60,16 +59,17 @@ describe("routes", () => {
 });
 
 describe("settings", () => {
-  it("defaults display preferences to the queue view", () => {
+  it("defaults display preferences to the ready view", () => {
     assert.deepEqual(DEFAULT_AVEN_DISPLAY_SETTINGS, {
       workspace: null,
+      closedDays: DEFAULT_CLOSED_DAYS,
       hiddenProjects: [],
       view: DEFAULT_VIEW,
       group: DEFAULT_GROUP,
       sort: DEFAULT_SORT,
       detailWidthFraction: null,
     });
-    assert.equal(DEFAULT_VIEW, "queue");
+    assert.equal(DEFAULT_VIEW, "ready");
     assert.equal(DEFAULT_GROUP, "queue");
     assert.equal(DEFAULT_SORT, "queue");
   });
@@ -103,6 +103,7 @@ describe("settings", () => {
       modeId: null,
       thinkingOptionId: null,
       isolation: null,
+      defaultProjectId: null,
     });
     assert.equal(launchSettingsSchema.parse({ isolation: "worktree" }).isolation, "worktree");
     assert.throws(() => launchSettingsSchema.parse({ isolation: "docker" }));
@@ -126,21 +127,116 @@ describe("settings", () => {
   });
 });
 
+const DARK_THEME = {
+  colors: {
+    surface0: "#181716",
+    surface1: "#1f1e1b",
+    surface2: "#282623",
+    border: "#2c2a27",
+    foreground: "#eeece6",
+    foregroundMuted: "#aca69e",
+    accent: "#b68af5",
+    accentForeground: "#1a1816",
+    statusSuccess: "#5ea732",
+    statusWarning: "#d9851f",
+    statusDanger: "#e8595c",
+  },
+};
+
+const LIGHT_THEME = {
+  colors: {
+    surface0: "#fdfcfa",
+    surface1: "#f6f4ef",
+    surface2: "#ebe7df",
+    border: "#e7e2d9",
+    foreground: "#1a1816",
+    foregroundMuted: "#68625c",
+    accent: "#6b3fc4",
+    accentForeground: "#ffffff",
+    statusSuccess: "#3f8a1c",
+    statusWarning: "#b5650f",
+    statusDanger: "#c93034",
+  },
+};
+
 describe("Aven theme tokens", () => {
-  it("uses Aven Desktop's warm dark and light palettes", () => {
-    assert.equal(AVEN_DARK_TOKENS.page, "#181716");
-    assert.equal(AVEN_DARK_TOKENS.accent, "#b68af5");
-    assert.equal(AVEN_LIGHT_TOKENS.page, "#fdfcfa");
-    assert.equal(AVEN_LIGHT_TOKENS.accent, "#6b3fc4");
+  it("maps Paseo host theme roles to Aven roles", () => {
+    const dark = avenTokens(DARK_THEME);
+    assert.equal(dark.page, DARK_THEME.colors.surface0);
+    assert.equal(dark.panel, DARK_THEME.colors.surface1);
+    assert.equal(dark.raised, DARK_THEME.colors.surface2);
+    assert.equal(dark.pop, DARK_THEME.colors.surface2);
+    assert.equal(dark.ink, DARK_THEME.colors.foreground);
+    assert.equal(dark.muted, DARK_THEME.colors.foregroundMuted);
+    assert.equal(dark.line, DARK_THEME.colors.border);
+    assert.equal(dark.accent, DARK_THEME.colors.accent);
+    assert.equal(dark.fill, DARK_THEME.colors.accent);
+    assert.equal(dark.onFill, DARK_THEME.colors.accentForeground);
+  });
+
+  it("maps status and priority roles to host status colours", () => {
+    const dark = avenTokens(DARK_THEME);
+    assert.equal(dark.good, DARK_THEME.colors.statusSuccess);
+    assert.equal(dark.warn, DARK_THEME.colors.statusWarning);
+    assert.equal(dark.bad, DARK_THEME.colors.statusDanger);
+    assert.equal(dark.stActive, dark.warn);
+    assert.equal(dark.prHigh, dark.warn);
+    assert.equal(dark.prUrgent, dark.bad);
+    assert.equal(dark.stTodo, dark.accent);
+    assert.equal(dark.epic, dark.accent);
+  });
+
+  it("derives mixed, alpha and fixed brand roles for dark and light themes", () => {
+    const dark = avenTokens(DARK_THEME);
+    const light = avenTokens(LIGHT_THEME);
+    assert.equal(dark.dark, true);
+    assert.equal(light.dark, false);
+    assert.equal(dark.body, "#cdc9c2");
+    assert.equal(light.body, "#413d39");
+    assert.equal(dark.faint, "#a09b93");
+    assert.equal(light.faint, "#746e69");
+    assert.equal(dark.line2, "#4b4946");
+    assert.equal(light.line2, "#c6c2ba");
+    assert.equal(dark.hoverBg, "rgba(238, 236, 230, 0.055)");
+    assert.equal(light.hoverBg, "rgba(26, 24, 22, 0.055)");
+    assert.equal(dark.linkColor, dark.accent);
+    assert.equal(light.linkColor, light.accent);
+    assert.equal(dark.logoCheck, "#ffffff");
+    assert.equal(light.logoCheck, "#2a1547");
+  });
+
+  it("keeps translucent host border alpha in tiered line tokens", () => {
+    const dark = avenTokens({
+      colors: { ...DARK_THEME.colors, border: "rgba(238, 236, 230, 0.1)" },
+    });
+    const light = avenTokens({
+      colors: { ...LIGHT_THEME.colors, border: "rgba(26, 24, 22, 0.08)" },
+    });
+    assert.equal(dark.line2, "rgba(238, 236, 230, 0.244)");
+    assert.equal(light.line2, "rgba(26, 24, 22, 0.227)");
+    assert.equal(light.tintLine, "rgba(55, 38, 85, 0.411)");
   });
 
   it("picks dark or light from the host surface", () => {
     assert.equal(isDarkTheme({ colors: { surface0: "#181716" } }), true);
     assert.equal(isDarkTheme({ colors: { surface0: "#fdfcfa" } }), false);
-    assert.equal(avenTokens({ colors: { surface0: "#f6f4ef" } }).dark, false);
   });
 
-  it("assigns stable project colours from Aven's 14-colour palette", () => {
+  it("parses rgb() host colours", () => {
+    const tokens = avenTokens({
+      colors: {
+        ...DARK_THEME.colors,
+        surface0: "rgb(0, 0, 0)",
+        accent: "rgb(255, 0, 0)",
+      },
+    });
+    assert.equal(tokens.page, "rgb(0, 0, 0)");
+    assert.equal(tokens.chrome, "#0c0c0c");
+    assert.equal(tokens.tint, "#240000");
+    assert.equal(tokens.fillTop, "#ff2929");
+  });
+
+  it("assigns stable project colours from Aven's fixed 14-colour palette", () => {
     assert.equal(AVEN_PROJECT_DARK.length, 14);
     assert.equal(AVEN_PROJECT_LIGHT.length, 14);
     assert.equal(projectSlot("work"), 4);
