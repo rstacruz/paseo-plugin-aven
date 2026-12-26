@@ -29,6 +29,7 @@ const DEFAULT_SORT: SortId = "queue";
 const CLOCK_TICK_MS = 30_000;
 const SEARCH_DEBOUNCE_MS = 150;
 const SAVE_DEBOUNCE_MS = 150;
+const NO_HIDDEN_PROJECTS: readonly string[] = [];
 
 function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const compact = layout.compact;
@@ -52,6 +53,7 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
   const hydratedRef = useRef(false);
+  const touchedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -69,10 +71,17 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   const savedGroup = settings.status === "ready" ? settings.values.group : null;
   const savedSort = settings.status === "ready" ? settings.values.sort : null;
   const savedRevision = settings.status === "ready" ? settings.revision : null;
+  const settingsRef = useRef(settings);
+  const pendingSaveRef = useRef<{ view: ViewId; group: GroupId; sort: SortId } | null>(null);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     if (savedView === null || hydratedRef.current) return;
     hydratedRef.current = true;
+    if (touchedRef.current) return;
     if (isViewId(savedView)) setView(savedView);
     if (savedGroup !== null && isGroupId(savedGroup)) setGroup(savedGroup);
     if (savedSort !== null && isSortId(savedSort)) setSort(savedSort);
@@ -81,13 +90,32 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   useEffect(() => {
     if (settings.status !== "ready" || !hydratedRef.current) return;
     const values = settings.values;
-    if (values.view === view && values.group === group && values.sort === sort) return;
+    if (values.view === view && values.group === group && values.sort === sort) {
+      pendingSaveRef.current = null;
+      return;
+    }
+    pendingSaveRef.current = { view, group, sort };
     const timer = setTimeout(() => {
-      if (settings.status !== "ready") return;
-      void settings.save({ ...settings.values, view, group, sort }, settings.revision);
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision).then((saved) => {
+        if (!saved) void current.reload();
+      });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [view, group, sort, savedView, savedGroup, savedSort, savedRevision, settings.status]);
+
+  useEffect(() => {
+    return () => {
+      const pending = pendingSaveRef.current;
+      const current = settingsRef.current;
+      if (pending === null || current.status !== "ready") return;
+      pendingSaveRef.current = null;
+      void current.save({ ...current.values, ...pending }, current.revision);
+    };
+  }, []);
 
   useEffect(() => {
     if (query.trim().length === 0) {
@@ -98,8 +126,11 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  const settingsSettled = settings.status !== "loading";
   const workspace =
     settings.status === "ready" ? settings.values.workspace ?? undefined : undefined;
+  const hiddenProjects =
+    settings.status === "ready" ? settings.values.hiddenProjects : NO_HIDDEN_PROJECTS;
 
   const load = useCallback(
     async (force: boolean, showRefreshing: boolean) => {
@@ -126,8 +157,9 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   );
 
   useEffect(() => {
+    if (!settingsSettled) return;
     void load(false, false);
-  }, [load]);
+  }, [load, settingsSettled]);
 
   const nowMs = tick;
   const nowSeconds = Math.floor(nowMs / 1000);
@@ -136,9 +168,10 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
     () =>
       viewCounts(snapshot?.tasks ?? [], {
         search: debouncedQuery,
+        hiddenProjects,
         nowSeconds,
       }),
-    [snapshot, debouncedQuery, nowSeconds],
+    [snapshot, debouncedQuery, hiddenProjects, nowSeconds],
   );
 
   const sections = useMemo(
@@ -150,10 +183,11 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             group,
             sort,
             search: debouncedQuery,
+            hiddenProjects,
             projects: snapshot.projects,
             nowSeconds,
           }),
-    [snapshot, view, group, sort, debouncedQuery, nowSeconds],
+    [snapshot, view, group, sort, debouncedQuery, hiddenProjects, nowSeconds],
   );
 
   const rollups = useMemo(
@@ -162,11 +196,33 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
   );
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
-  const hasFilters = debouncedQuery.trim().length > 0;
+  const hasFilters =
+    debouncedQuery.trim().length > 0 || hiddenProjects.length > 0;
+
+  const handleViewChange = (next: ViewId) => {
+    touchedRef.current = true;
+    setView(next);
+  };
+  const handleGroupChange = (next: GroupId) => {
+    touchedRef.current = true;
+    setGroup(next);
+  };
+  const handleSortChange = (next: SortId) => {
+    touchedRef.current = true;
+    setSort(next);
+  };
 
   const clearFilters = () => {
     setQuery("");
     setDebouncedQuery("");
+    const current = settingsRef.current;
+    if (hiddenProjects.length > 0 && current.status === "ready") {
+      void current
+        .save({ ...current.values, hiddenProjects: [] }, current.revision)
+        .then((saved) => {
+          if (!saved) void current.reload();
+        });
+    }
   };
 
   return (
@@ -198,11 +254,11 @@ function AvenScreen({ theme, layout, openScreen }: PluginScreenProps) {
             theme={theme}
             compact={compact}
             view={view}
-            onViewChange={setView}
+            onViewChange={handleViewChange}
             group={group}
-            onGroupChange={setGroup}
+            onGroupChange={handleGroupChange}
             sort={sort}
-            onSortChange={setSort}
+            onSortChange={handleSortChange}
             counts={counts}
             query={query}
             onQueryChange={setQuery}
