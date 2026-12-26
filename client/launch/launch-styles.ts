@@ -5,7 +5,7 @@ import { avenTokens } from "../theme/tokens";
 export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
   const t = avenTokens(theme);
   const popShadow = {
-    shadowColor: "#000",
+    shadowColor: t.shadow,
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },

@@ -5,10 +5,10 @@ import { avenMonoFont, AVEN_TYPE } from "./typography";
 
 export function createAvenStyles(theme: PluginTheme, compact: boolean) {
   const t = avenTokens(theme);
-  const hoverBg = t.dark ? "rgba(255,255,255,0.035)" : "rgba(60,50,40,0.045)";
-  const linkColor = t.dark ? "#7cc0ff" : "#2563c9";
+  const hoverBg = t.hoverBg;
+  const linkColor = t.linkColor;
   const popShadow = {
-    shadowColor: "#000",
+    shadowColor: t.shadow,
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -928,7 +928,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       backgroundColor: t.panel,
       borderLeftWidth: 1,
       borderLeftColor: t.line2,
-      shadowColor: "#000",
+      shadowColor: t.shadow,
       shadowOpacity: 0.35,
       shadowRadius: 20,
       shadowOffset: { width: -12, height: 0 },
@@ -1482,7 +1482,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       bottom: 0,
       left: 0,
       zIndex: 120,
-      backgroundColor: "rgba(5, 5, 5, 0.88)",
+      backgroundColor: t.overlay,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       padding: compact ? 16 : 24,
@@ -1508,7 +1508,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       flex: 1,
     },
     lightboxCaption: {
-      color: "#dedbd4",
+      color: t.ink,
       fontSize: 11.5,
       lineHeight: 16,
       textAlign: "center" as const,
@@ -1522,14 +1522,14 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       height: 32,
       borderRadius: 7,
       borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.22)",
-      backgroundColor: "rgba(0, 0, 0, 0.35)",
+      borderColor: t.line2,
+      backgroundColor: t.chrome,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       zIndex: 2,
     },
     lightboxClosePressed: {
-      backgroundColor: "rgba(255, 255, 255, 0.14)",
+      backgroundColor: t.raised,
     },
   };
 }

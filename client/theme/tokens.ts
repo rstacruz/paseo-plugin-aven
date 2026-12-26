@@ -21,90 +21,20 @@ export interface AvenTokens {
   readonly fillH: string;
   readonly onFill: string;
   readonly shade: string;
-  readonly bar: string;
+  readonly hoverBg: string;
+  readonly linkColor: string;
+  readonly overlay: string;
+  readonly shadow: string;
   readonly warn: string;
   readonly bad: string;
   readonly good: string;
   readonly stActive: string;
   readonly stTodo: string;
-  readonly prLow: string;
   readonly prHigh: string;
   readonly prUrgent: string;
   readonly epic: string;
   readonly logoCheck: string;
-  readonly logoGlow: string;
 }
-
-// Aven Desktop theme.rs
-export const AVEN_DARK_TOKENS: AvenTokens = {
-  dark: true,
-  chrome: "#100f0e",
-  page: "#181716",
-  panel: "#1f1e1b",
-  raised: "#282623",
-  pop: "#272420",
-  ink: "#eeece6",
-  body: "#c3c0b8",
-  muted: "#aca69e",
-  faint: "#918b83",
-  line: "#2c2a27",
-  line2: "#3b3834",
-  accent: "#b68af5",
-  tint: "#2a2233",
-  tintLine: "#5c4676",
-  fill: "#5a387a",
-  fillTop: "#6a4690",
-  fillH: "#6a4490",
-  onFill: "#ffffff",
-  shade: "rgba(10, 9, 8, 0.55)",
-  bar: "#4a4845",
-  warn: "#d9851f",
-  bad: "#e8595c",
-  good: "#5ea732",
-  stActive: "#d9a520",
-  stTodo: "#4680cb",
-  prLow: "#7d8db0",
-  prHigh: "#e8952a",
-  prUrgent: "#ef5256",
-  epic: "#ffcf57",
-  logoCheck: "#ffffff",
-  logoGlow: "#e8d5ff",
-};
-
-export const AVEN_LIGHT_TOKENS: AvenTokens = {
-  dark: false,
-  chrome: "#efece6",
-  page: "#fdfcfa",
-  panel: "#f6f4ef",
-  raised: "#ebe7df",
-  pop: "#fffdfa",
-  ink: "#1a1816",
-  body: "#3f3b37",
-  muted: "#68625c",
-  faint: "#756e67",
-  line: "#e7e2d9",
-  line2: "#d8d2c7",
-  accent: "#6b3fc4",
-  tint: "#ece4f8",
-  tintLine: "#b9a0e6",
-  fill: "#6237b8",
-  fillTop: "#7147c9",
-  fillH: "#5a33ab",
-  onFill: "#ffffff",
-  shade: "rgba(60, 50, 40, 0.25)",
-  bar: "#d0cbc2",
-  warn: "#b5650f",
-  bad: "#c93034",
-  good: "#3f8a1c",
-  stActive: "#b8860b",
-  stTodo: "#2f6db5",
-  prLow: "#5f6f92",
-  prHigh: "#cf7a12",
-  prUrgent: "#d93c40",
-  epic: "#a87c00",
-  logoCheck: "#2a1547",
-  logoGlow: "#965ff5",
-};
 
 export const AVEN_PROJECT_DARK: readonly string[] = [
   "#ae7fff",
@@ -140,7 +70,7 @@ export const AVEN_PROJECT_LIGHT: readonly string[] = [
   "#b0389c",
 ];
 
-// Matches Aven Desktop and TUI project colours
+// Matches Aven Desktop and TUI project colours.
 export function projectSlot(key: string) {
   let hash = 5381n;
   for (const byte of new TextEncoder().encode(key)) {
@@ -154,29 +84,85 @@ export function projectColor(key: string, dark = true) {
   return palette[projectSlot(key)];
 }
 
-// Project dots keep the dark palette in both themes
+// Project dots keep the dark palette in both themes.
 export function projectDotColor(key: string) {
   return projectColor(key, true);
 }
 
-function parseHex(value: string): [number, number, number] | null {
-  const hex = value.trim().replace(/^#/, "");
-  if (hex.length === 3) {
-    const [r, g, b] = hex.split("").map((part) => parseInt(part + part, 16));
-    return [r, g, b];
+type Rgb = readonly [number, number, number];
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function parseChannel(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  const parsed = trimmed.endsWith("%")
+    ? parseFloat(trimmed.slice(0, -1)) * 2.55
+    : Number(trimmed);
+  return Number.isFinite(parsed) ? clamp(Math.round(parsed), 0, 255) : null;
+}
+
+function parseColor(value: string): Rgb | null {
+  const input = value.trim();
+  if (input.startsWith("#")) {
+    const hex = input.slice(1);
+    if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
+    if (hex.length === 3 || hex.length === 4) {
+      const r = parseInt(hex.slice(0, 1).repeat(2), 16);
+      const g = parseInt(hex.slice(1, 2).repeat(2), 16);
+      const b = parseInt(hex.slice(2, 3).repeat(2), 16);
+      return [r, g, b];
+    }
+    if (hex.length === 6 || hex.length === 8) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      return [r, g, b];
+    }
+    return null;
   }
-  if (hex.length === 6) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return [r, g, b];
-  }
-  return null;
+
+  const match = /^rgba?\((.*)\)$/i.exec(input);
+  if (match === null) return null;
+  const parts = match[1].replace(/\//g, " ").split(/[\s,]+/).filter((part) => part.length > 0);
+  if (parts.length < 3) return null;
+  const r = parseChannel(parts[0]);
+  const g = parseChannel(parts[1]);
+  const b = parseChannel(parts[2]);
+  if (r === null || g === null || b === null) return null;
+  return [r, g, b];
+}
+
+function toHex(rgb: Rgb) {
+  const channel = (value: number) =>
+    clamp(Math.round(value), 0, 255).toString(16).padStart(2, "0");
+  return `#${channel(rgb[0])}${channel(rgb[1])}${channel(rgb[2])}`;
+}
+
+function mix(from: string, to: string, weight = 0.5) {
+  const a = parseColor(from);
+  const b = parseColor(to);
+  if (a === null || b === null) return weight >= 0.5 ? to : from;
+  const ratio = clamp(weight, 0, 1);
+  return toHex([
+    a[0] + (b[0] - a[0]) * ratio,
+    a[1] + (b[1] - a[1]) * ratio,
+    a[2] + (b[2] - a[2]) * ratio,
+  ]);
+}
+
+function withAlpha(color: string, opacity: number) {
+  const rgb = parseColor(color);
+  if (rgb === null) return color;
+  const alpha = Number(clamp(opacity, 0, 1).toFixed(3));
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
 }
 
 function relativeLuminance(value: string) {
-  const rgb = parseHex(value);
-  if (rgb === null || rgb.some(Number.isNaN)) return null;
+  const rgb = parseColor(value);
+  if (rgb === null) return null;
   const [r, g, b] = rgb.map((channel) => {
     const normalized = channel / 255;
     return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
@@ -195,6 +181,47 @@ export function isDarkTheme(theme: HostThemeLike) {
   return luminance === null ? true : luminance < 0.5;
 }
 
-export function avenTokens(theme: HostThemeLike) {
-  return isDarkTheme(theme) ? AVEN_DARK_TOKENS : AVEN_LIGHT_TOKENS;
+export function avenTokens(theme: PluginTheme) {
+  const dark = isDarkTheme(theme);
+  const c = theme.colors;
+  const accent = c.accent;
+  const good = c.statusSuccess;
+  const warn = c.statusWarning;
+  const bad = c.statusDanger;
+
+  return {
+    dark,
+    chrome: mix(c.surface0, c.foreground, 0.05),
+    page: c.surface0,
+    panel: c.surface1,
+    raised: c.surface2,
+    pop: c.surface2,
+    ink: c.foreground,
+    body: mix(c.foreground, c.foregroundMuted, 0.5),
+    muted: c.foregroundMuted,
+    faint: mix(c.foregroundMuted, c.surface0, 0.08),
+    line: c.border,
+    line2: mix(c.border, c.foreground, 0.16),
+    accent,
+    tint: mix(c.surface0, c.accent, 0.14),
+    tintLine: mix(c.border, c.accent, 0.36),
+    fill: c.accent,
+    fillTop: mix(c.accent, "#ffffff", 0.16),
+    fillH: mix(c.accent, "#000000", 0.12),
+    onFill: c.accentForeground,
+    shade: withAlpha(dark ? c.surface0 : c.foreground, dark ? 0.55 : 0.25),
+    hoverBg: withAlpha(c.foreground, 0.055),
+    linkColor: accent,
+    overlay: withAlpha(c.surface0, 0.92),
+    shadow: withAlpha(dark ? c.surface0 : c.foreground, dark ? 0.55 : 0.22),
+    warn,
+    bad,
+    good,
+    stActive: warn,
+    stTodo: accent,
+    prHigh: warn,
+    prUrgent: bad,
+    epic: accent,
+    logoCheck: dark ? "#ffffff" : "#2a1547",
+  };
 }

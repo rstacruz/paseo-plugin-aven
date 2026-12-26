@@ -329,6 +329,7 @@ export function AttachmentLightbox({
   onClose(): void;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
+  const tokens = useMemo(() => avenTokens(theme), [theme]);
   const altText = preview.altText?.trim() ?? "";
   const caption = [
     preview.filename,
@@ -374,7 +375,7 @@ export function AttachmentLightbox({
           pressed && styles.lightboxClosePressed,
         ]}
       >
-        <Icon name="X" size={16} color="#dedbd4" />
+        <Icon name="X" size={16} color={tokens.ink} />
       </Pressable>
     </View>
   );
