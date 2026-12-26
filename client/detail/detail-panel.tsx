@@ -7,6 +7,7 @@ import { avenIssue, type AvenIssue } from "../../shared/contract";
 import type { Task } from "../../shared/types";
 import { avenErrorText, formatAsOf } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
+import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
 import { listenForEscape, trackPointerOnDocument } from "./web";
@@ -78,8 +79,11 @@ export function AvenDetailPanel({
   );
   const [localFraction, setLocalFraction] = useState<number | null>(widthFraction);
   const [resizing, setResizing] = useState(false);
+  const [preview, setPreview] = useState<AttachmentPreview | null>(null);
 
   const issueRef = useRef<AvenIssue | null>(initialIssue);
+  const previewRef = useRef<AttachmentPreview | null>(preview);
+  previewRef.current = preview;
   const requestRef = useRef(0);
   const onIssueLoadedRef = useRef(onIssueLoaded);
   onIssueLoadedRef.current = onIssueLoaded;
@@ -115,7 +119,25 @@ export function AvenDetailPanel({
     void load();
   }, [load]);
 
-  useEffect(() => listenForEscape(() => onCloseRef.current()), []);
+  useEffect(() => {
+    if (preview === null || issue === null) return;
+    if (issue.attachments.some((attachment) => attachment.attachmentId === preview.attachmentId)) {
+      return;
+    }
+    setPreview(null);
+  }, [issue, preview]);
+
+  useEffect(
+    () =>
+      listenForEscape(() => {
+        if (previewRef.current !== null) {
+          setPreview(null);
+          return;
+        }
+        onCloseRef.current();
+      }),
+    [],
+  );
 
   const copyRef = useCallback(() => {
     const ref = issueRef.current?.ref ?? task.ref;
@@ -267,10 +289,19 @@ export function AvenDetailPanel({
             onCopyRef={copyRef}
             onOpenLink={openLink}
             onRetry={() => void load()}
+            onPreviewAttachment={setPreview}
             renderPrimaryAction={renderPrimaryAction}
           />
         </ScrollView>
       </View>
+      {preview === null ? null : (
+        <AttachmentLightbox
+          theme={theme}
+          compact={compact}
+          preview={preview}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </>
   );
 }

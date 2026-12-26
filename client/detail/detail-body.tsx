@@ -3,16 +3,13 @@ import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMemo, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { AvenIssue } from "../../shared/contract";
+import { DetailAttachments, type AttachmentPreview } from "./attachments";
 import type { Task } from "../../shared/types";
 import { formatAge } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens, projectColor } from "../theme/tokens";
 import { DetailEpicPill, DetailTaskRow } from "./detail-rows";
-import {
-  formatByteSize,
-  formatDateLabel,
-  partitionMetadata,
-} from "./format";
+import { formatDateLabel, partitionMetadata } from "./format";
 import { MarkdownBody } from "./markdown";
 
 export function DetailBody({
@@ -30,6 +27,7 @@ export function DetailBody({
   onCopyRef,
   onOpenLink,
   onRetry,
+  onPreviewAttachment,
   renderPrimaryAction,
 }: {
   readonly theme: PluginTheme;
@@ -46,6 +44,7 @@ export function DetailBody({
   onCopyRef(): void;
   onOpenLink(url: string): void;
   onRetry(): void;
+  onPreviewAttachment(preview: AttachmentPreview): void;
   renderPrimaryAction?: () => ReactNode;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
@@ -310,41 +309,12 @@ export function DetailBody({
         {data.attachments.length > 0
           ? section(
               "Attachments",
-              <View style={styles.detailAttachmentList}>
-                {data.attachments.map((attachment, index) => {
-                  const image = attachment.mediaType.startsWith("image/");
-                  const name =
-                    attachment.filename ??
-                    (image ? "Untitled image" : "Untitled attachment");
-                  const dimensions =
-                    attachment.width !== null && attachment.height !== null
-                      ? ` · ${attachment.width}×${attachment.height}`
-                      : "";
-                  const meta = `${attachment.mediaType}${dimensions} · ${formatByteSize(attachment.byteSize)}`;
-                  return (
-                    <View
-                      key={attachment.attachmentId}
-                      accessibilityLabel={`${name}, ${meta}`}
-                      style={[
-                        styles.detailAttachmentRow,
-                        index === 0 && styles.detailAttachmentRowFirst,
-                      ]}
-                    >
-                      <Icon
-                        name={image ? "Image" : "FileText"}
-                        size={13}
-                        color={tokens.muted}
-                      />
-                      <Text style={styles.detailAttachmentName} numberOfLines={1}>
-                        {name}
-                      </Text>
-                      <Text style={styles.detailAttachmentMeta} numberOfLines={1}>
-                        {meta}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>,
+              <DetailAttachments
+                theme={theme}
+                compact={compact}
+                attachments={data.attachments}
+                onOpenPreview={onPreviewAttachment}
+              />,
               data.attachments.length,
             )
           : null}

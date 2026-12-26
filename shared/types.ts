@@ -342,6 +342,10 @@ export const AVEN_ERROR_CODES = [
   "invalid-output",
   "not-found",
   "invalid-ref",
+  "invalid-attachment",
+  "unsupported-media",
+  "too-large",
+  "missing-blob",
   "unknown",
 ] as const;
 export type AvenErrorCode = (typeof AVEN_ERROR_CODES)[number];
