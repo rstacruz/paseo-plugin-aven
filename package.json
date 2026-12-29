@@ -1,22 +1,30 @@
 {
   "name": "paseo-aven",
-  "private": true,
-  "version": "0.0.0",
-  "description": "Browse Aven tasks from Paseo.",
+  "version": "0.1.0",
+  "description": "Browse Aven tasks in Paseo: views, queue bands, project filter, task details, and Start agent",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rstacruz/paseo-plugin-aven.git"
+  },
   "files": [
     "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "README.md",
     "index.client.ts",
     "index.client.tsx",
     "index.server.ts",
     "index.server.tsx",
     "client/",
     "server/",
-    "shared/"
+    "shared/",
+    "assets/"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts tests/*.test.ts"
+    "test": "tsx --test test/*.test.ts tests/*.test.ts",
+    "demo": "tsx demo/render.ts"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.22.4",

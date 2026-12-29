@@ -1,9 +1,16 @@
 {
   "id": "paseo-aven",
   "name": "Aven",
-  "description": "Browse Aven tasks from Paseo.",
+  "description": "Browse Aven tasks in Paseo: views, queue bands, project filter, task details, and Start agent",
+  "icon": "assets/icon.png",
   "license": "MIT",
-  "media": [],
+  "media": [
+    "assets/screenshot-overview.png",
+    "assets/screenshot-views.png",
+    "assets/screenshot-projects.png",
+    "assets/screenshot-detail.png",
+    "assets/screenshot-start-agent.png"
+  ],
   "requirements": {
     "paseo": ">=0.22.4"
   }

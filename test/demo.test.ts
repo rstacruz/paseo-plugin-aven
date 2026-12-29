@@ -1,0 +1,133 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import {
+  fixture,
+  issueFixture,
+  NOW,
+  renderCataloguePage,
+  renderDemoPage,
+  renderScreen,
+} from "../demo/render";
+import { buildSections, viewCounts } from "../shared/views";
+
+const source = (relativePath: string) =>
+  readFileSync(new URL(`../${relativePath}`, import.meta.url), "utf8");
+
+describe("Aven demo", () => {
+  const demo = renderDemoPage();
+  const catalogue = renderCataloguePage();
+  const nowSeconds = Math.floor(NOW / 1000);
+
+  it("renders the Ready view with Aven's queue bands", () => {
+    const sections = buildSections(fixture.tasks, {
+      view: "ready",
+      group: "queue",
+      sort: "queue",
+      projects: fixture.projects,
+      nowSeconds,
+    });
+    const labels = sections.map((section) => section.label);
+    assert.deepEqual(labels, ["Needs action", "Available", "Focus", "Medium priority", "Triage"]);
+    for (const label of labels) {
+      assert.ok(demo.includes(label), `demo is missing queue band: ${label}`);
+    }
+    for (const title of [
+      "Resolve pricing table sync conflict",
+      "Add rate limiting to the upload endpoint",
+      "Fix flaky login test on Android",
+    ]) {
+      assert.ok(demo.includes(title), `demo is missing task title: ${title}`);
+    }
+    assert.ok(demo.includes("Aven"), "demo uses the Aven name");
+    assert.ok(demo.includes("Search title, ref, labels, metadata…"), "demo shows search");
+    assert.ok(demo.includes("as of just now"), "demo shows the snapshot time");
+    assert.ok(demo.includes("Conflict"), "demo shows the conflict cue");
+    assert.ok(demo.includes("Due today"), "demo shows the due cue");
+    assert.ok(demo.includes("No activity for 9d"), "demo shows the stale cue");
+    assert.ok(demo.includes("Available since 2h"), "demo shows the available cue");
+    assert.ok(demo.includes("All projects"), "demo shows the project filter label");
+    assert.ok(demo.includes("By queue"), "demo shows the group control label");
+    assert.ok(demo.includes("Queue order"), "demo shows the sort control label");
+  });
+
+  it("keeps demo counts in step with the shared view helpers", () => {
+    const counts = viewCounts(fixture.tasks, { nowSeconds });
+    assert.equal(counts.ready, 9);
+    assert.equal(counts.queue, 11);
+    assert.equal(counts.inbox, 1);
+    assert.ok(demo.includes('class="tab-count active">9<'), "demo shows the Ready count");
+    assert.ok(demo.includes(">11<"), "demo shows the Queue count");
+    assert.ok(demo.includes(">1<"), "demo shows the Inbox count");
+  });
+
+  it("guards visible labels against the plugin sources", () => {
+    const views = source("shared/views.ts");
+    const toolbar = source("client/list/list-toolbar.tsx");
+    const projectFilter = source("client/list/project-filter.tsx");
+    const detailBody = source("client/detail/detail-body.tsx");
+    const launchDialog = source("client/launch/start-agent-dialog.tsx");
+    const queue = source("shared/queue.ts");
+
+    for (const label of ["Upcoming", "Overdue", "Blocked", "Epics", "Done", "Conflicts", "By queue", "Queue order"]) {
+      assert.ok(views.includes(label), `shared views are missing label: ${label}`);
+    }
+    for (const label of ["Needs action", "Available", "Focus", "Medium priority", "Triage", "Blocked", "Later"]) {
+      assert.ok(queue.includes(label), `queue bands are missing label: ${label}`);
+    }
+    assert.ok(toolbar.includes("ChevronDown"), "toolbar controls use chevron icons");
+    const filter = source("shared/filter.ts");
+    for (const label of ["All projects", "projects"]) {
+      assert.ok(filter.includes(label), `filter summary is missing label: ${label}`);
+    }
+    const projectFilterText = projectFilter.replace(/\s+/g, " ");
+    for (const label of [
+      "Filter projects…",
+      "Counts follow the current view and search. Hidden projects stay hidden, and new projects start selected.",
+    ]) {
+      assert.ok(projectFilterText.includes(label), `project filter is missing label: ${label}`);
+      assert.ok(catalogue.includes(label), `catalogue is missing project filter label: ${label}`);
+    }
+    for (const label of ["Metadata", "Links", "Description", "Dependencies", "Notes", "Related", "Attachments", "Dates"]) {
+      assert.ok(detailBody.includes(label), `detail body is missing section: ${label}`);
+    }
+    const fullDetail = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      nowSeconds,
+    });
+    for (const label of ["Metadata", "Links", "Description", "Dependencies", "Notes", "Related", "Attachments", "Dates"]) {
+      assert.ok(fullDetail.includes(label), `full detail is missing section: ${label}`);
+    }
+    for (const label of ["New workspace", "Target project", "Isolation", "New worktree", "Current checkout", "First message", "Start agent"]) {
+      assert.ok(launchDialog.includes(label), `start agent dialog is missing label: ${label}`);
+      assert.ok(catalogue.includes(label), `catalogue is missing start agent label: ${label}`);
+    }
+  });
+
+  it("covers every catalogue frame and the project filter", () => {
+    for (const id of ["overview", "views", "projects", "detail", "start-agent"]) {
+      assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);
+    }
+    assert.ok(catalogue.includes("Every Aven view, one click away"), "catalogue shows the views frame");
+    assert.ok(catalogue.includes("Filter by project. Find anything."), "catalogue shows the project filter frame");
+    assert.ok(catalogue.includes("2/3 projects"), "catalogue shows the filtered project summary");
+    assert.ok(catalogue.includes("Web App"), "catalogue lists Web App");
+    assert.ok(catalogue.includes("API Server"), "catalogue lists API Server");
+    assert.ok(catalogue.includes("Mobile"), "catalogue lists Mobile");
+    assert.ok(catalogue.includes("rate-limit-chart.png"), "catalogue shows the chart attachment");
+    assert.ok(catalogue.includes("429-response.png"), "catalogue shows the response attachment");
+    assert.ok(catalogue.includes("429 Too Many Requests"), "catalogue renders the attachment art");
+    assert.ok(catalogue.includes("Reliability hardening"), "catalogue shows the epic pill");
+    assert.ok(catalogue.includes("Claude · Sonnet 5.5"), "catalogue shows the model picker chip");
+    assert.ok(catalogue.includes("Extended thinking"), "catalogue shows the thinking chip");
+    assert.ok(catalogue.includes("Work on API-83 Add rate limiting to the upload endpoint."), "catalogue renders the prompt template");
+  });
+
+  it("keeps fixture contents generic", () => {
+    for (const text of [demo, catalogue]) {
+      assert.ok(!text.toLowerCase().includes("blood"), "fixture stays generic");
+      assert.ok(!text.includes("rstacruz"), "fixture has no personal paths");
+    }
+  });
+});

@@ -1,148 +1,66 @@
-# paseo-plugin-aven
+# Aven for Paseo
 
-A Paseo plugin for browsing [Aven](https://github.com/raine/aven) tasks from the Paseo sidebar: Aven's views and queue bands, a project filter, a task detail panel with image attachments, and one-click **Start agent** in a Paseo project.
+A [Paseo](https://paseo.sh) plugin that brings your [Aven](https://github.com/raine/aven) task workspace into Paseo.
+
+- Browse tasks with Aven's views and queue bands.
+- Search, sort, and filter by project.
+- Open details, notes, dependencies, and image attachments.
+- Start a Paseo agent on a task in one click.
+
+See [OVERVIEW.md](OVERVIEW.md) for full behavior.
+
+![Aven for Paseo demo](demo/aven-demo.png)
+
+*Demo UI ([`demo/aven-demo.html`](demo/aven-demo.html)) with illustrative contents.*
 
 ## Install
 
-Requires Paseo `0.22.4` or newer and the `aven` CLI on the daemon host (tested with Aven `0.1.58`).
+Requires Paseo 0.22.4 or newer and the `aven` CLI on the daemon host (tested with Aven 0.1.58).
 
-```sh
-git clone https://github.com/rstacruz/paseo-plugin-aven.git ~/Dev/@rstacruz/paseo-plugin-aven
-cd ~/Dev/@rstacruz/paseo-plugin-aven
-npm install
-paseo plugin install "$PWD"
-paseo plugin reload paseo-aven
+```bash
+paseo plugin add git:rstacruz/paseo-plugin-aven
 ```
 
-Verify the plugin is running:
+Open **Aven** in the sidebar, or run **Aven: Open tasks** from the Command Center. Settings live under **Settings → Plugins → Aven** and the gear in the Aven screen header. No build step: the plugin uses only libraries Paseo provides.
 
-```sh
-paseo plugin ls paseo-aven
-paseo plugin logs paseo-aven
-```
+## Highlights
 
-Open **Aven** in the sidebar, or run **Aven: Open tasks** from the Command Center. Settings live under **Settings → Plugins → Aven**, and the gear in the Aven screen header opens the same screen.
+### Aven's views and queue bands
+
+Ready, Queue, and Inbox tabs show counts that follow your search and project filter. Tasks group by Aven's attention order — Needs action, Available, Focus, Medium priority, Triage, Blocked, and Later — with reason cues such as `Blocked by 2`, `Conflict`, `Due today`, and `No activity for 9d`.
+
+![Ready view with Aven's queue bands](assets/screenshot-overview.png)
+
+### Every Aven view, one click away
+
+Open **⋯ More** for Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts. Group by queue, epic, status, priority, project, or none; sort by queue order, priority, due date, availability, created, updated, project, or title.
+
+![More views menu with every Aven view](assets/screenshot-views.png)
+
+### Filter by project. Find anything.
+
+The project filter has All/None, search, per-project counts, and checkboxes. Hidden projects stay hidden across reloads. Search matches title, ref, labels, metadata, notes, and related tasks.
+
+![Project filter popover with per-project counts](assets/screenshot-projects.png)
+
+### Task details and attachments, in place
+
+Click a task to open a side panel with metadata, links, safe Markdown description and notes, dependencies, related tasks, epic parent and children, dates, and attachments. Image attachments open in a lightbox; other files download on the desktop/web client (other clients copy the `aven attachment get` command). Drag the panel edge to resize.
+
+![Task detail panel with description, dependencies, and image attachments](assets/screenshot-detail.png)
+
+### Start an agent on the task
+
+**Start agent** matches the Aven project to Paseo projects using `aven project path list`. Edit the first message from your template, choose isolation, model, thinking effort, and permission mode, then create the workspace and agent. The new agent opens in Paseo with an Aven task card in its timeline.
+
+![New workspace dialog with project match, prompt, and agent choices](assets/screenshot-start-agent.png)
 
 ## Development
 
-```sh
+```bash
 npm install
 npm run typecheck
 npm test
-paseo plugin reload paseo-aven
 ```
 
-No build step is defined; Paseo compiles `index.client.tsx` and `index.server.ts` from the plugin directory. For a missing-binary error path, point `AVEN_BIN` at a path that does not exist and reload the plugin.
-
-## Features
-
-- **Screen and sidebar:** an Aven sidebar row with a trailing open-task count, and a screen with the Aven wordmark, search, "as of" time, Refresh, and the settings gear. The screen shows loading, empty, and error states with Retry.
-- **Views and queue:** Ready, Queue, and Inbox tabs; Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts under **⋯ More**. Ready shows unblocked available work without Backlog. Queue bands mirror Aven Desktop's attention order (conflict, urgent, stale active, blocked, due, available, focus, medium priority, triage, later) and exclude epic containers. Group by Queue, Epic, Status, Priority, Project, or None; sort by queue attention, priority, due date, availability, created, updated, project, or title. Group headers can be collapsed and expanded.
-- **Rows:** priority and status glyphs, title, ref/project/label chips, native reason cues (`Blocked by N`, `Conflict`, `Due today`, `Nd overdue`, `Deferred in …`), epic progress, image count, and relative updated age. Compact rows move chips below the title and keep age on the title line.
-- **Theme:** UI colours derive from the active Paseo host theme tokens (surface, border, foreground, accent, and status roles), preserving border alpha for tiered structural/control/selected/semantic edges; project colours stay fixed from Aven Desktop's 14-colour palette.
-- **Project filter:** All/None, search, checkbox rows with per-project counts, hidden-set persistence, and project colours hashed from Aven Desktop's fixed 14-colour palette.
-- **Task detail:** right-hand panel (full-screen overlay on compact) with metadata, links, safe Markdown description and notes, dependencies, related tasks, epic children and parent, dates, and attachments. Image attachments load lazily through `aven.attachment`, show in a gallery, and open in a lightbox; other files fetch on demand and download when clicked in the desktop/web client (other clients copy the `aven attachment get` command). The panel width persists as a fraction.
-- **Start agent:** target project matching from `aven project path list` against Paseo project roots, with one preselected match, a picker for multiple matches, and all Paseo projects plus the default project when nothing matches. Choose isolation, edit the rendered prompt template, pick model, thinking effort, and permission mode, then create a workspace and agent and append an `aven-task` timeline row. The new agent opens in Paseo.
-- **Live watch:** an open Aven screen subscribes to `aven.watch`; the daemon polls the export about every 20 seconds and pushes only when the task data changes.
-- **Settings:** workspace selector, closed-days window, default Paseo project for unmatched tasks, prompt template editor with placeholder legend and live preview, and project-mapping help.
-- **Command Center:** **Aven: Open tasks** with keywords `aven`, `tasks`, `issues`, `tickets`, and `board`.
-
-## RPCs
-
-| RPC | Kind | Input → output |
-| --- | --- | --- |
-| `aven.snapshot` | RPC | `{ workspace?, force?, closedDays? }` → `{ generatedAt, closedDays, projects[], tasks[] }` |
-| `aven.workspaces` | RPC | `{}` → `{ workspaces: [{ key, name }] }` |
-| `aven.issue` | RPC | `{ ref, workspace? }` → full task detail |
-| `aven.attachment` | RPC | `{ attachmentId, workspace?, allowNonImage? }` → base64 payload |
-| `aven.send-options` | RPC | `{ ref, workspace? }` → `{ avenProject, matchedProjects[], matchCount, defaults }` |
-| `aven.start-agent` | RPC | task, project, prompt, isolation, provider/model/mode → created workspace and agent ids |
-| `aven.watch` | Subscription | `{ workspace?, closedDays? }` → snapshot events when task data changes |
-| `settings.display|prompts|launch.read/write/reset` | RPC | Generated by `settingsRpc`; served by Paseo's settings runtime |
-
-`aven.issue` and `aven.attachment` read details with `aven show` and `aven attachment get` (including the selected `--workspace`). `aven.send-options` reads `aven show`, `aven project path list`, `aven project list`, and Paseo's project list. `aven.start-agent` creates the workspace, creates the agent, then appends the timeline row; timeline failures are non-fatal and name the created workspace if agent creation fails.
-
-## Settings
-
-Settings are host-scoped documents registered with `defineSettings` and read/written from the client with `useSettings`. The daemon never reads settings; RPC inputs carry the workspace, closed-days window, and prompt.
-
-| Document | Field | Default | Notes |
-| --- | --- | --- | --- |
-| `display` | `workspace` | `null` | Aven workspace key; `null` uses the default workspace. Options come from `aven workspace list`. |
-| `display` | `closedDays` | `7` | Tasks closed in the last N days stay in snapshots; `0`–`365`. Matches `DEFAULT_CLOSED_DAYS` and the snapshot payload's `closedDays`. |
-| `display` | `hiddenProjects` | `[]` | Project keys hidden by the project filter; new projects start visible. |
-| `display` | `view`, `group`, `sort` | `"ready"` | Last view, grouping, and ordering. |
-| `display` | `detailWidthFraction` | `null` | Saved detail-panel width as a fraction of the screen. |
-| `prompts` | `taskPrompt` | default template | Placeholders `{ref}`, `{title}`, `{project}`; unknown placeholders stay literal. Clearing the editor saves the default. |
-| `launch` | `provider`, `model`, `modeId`, `thinkingOptionId`, `isolation` | `null` | Saved after a successful launch; stale choices fall back to the live provider snapshot. |
-| `launch` | `defaultProjectId` | `null` | Paseo project preselected when an Aven project has no path match. |
-
-The prompt editor shows the placeholder legend and a live preview with sample values. A blank input normalizes to the default template on save; stored blank templates are rejected by the schema. Closed-days input accepts whole numbers from `0` to `365`.
-
-### Project mapping help
-
-Start agent runs `aven project path list <project>` and compares those paths with Paseo project root paths, expanding `~` and resolving real paths before matching:
-
-- one match preselects that Paseo project;
-- several matches show only those projects in the picker;
-- no match lists all Paseo projects and preselects the default project from Settings.
-
-Add or change mappings in Aven with `aven project path add <project> <path>`. The plugin only reads mappings.
-
-## Architecture
-
-```
-index.client.tsx / index.server.ts   Paseo runtime entries
-shared/
-  contract.ts                        Zod RPC/subscription contracts
-  settings.ts                        defineSettings schemas, defaults, prompt/closed-days helpers
-  payload.ts                         aven export tables -> snapshot payload
-  queue.ts                           Aven queue bands and attention score
-  views.ts                           view filters, grouping, sorting, counts
-  filter.ts                          project filter helpers
-  launch.ts                          prompt rendering/preview, path matching, launch helpers
-  timeline.ts                        aven-task timeline schema
-client/
-  register.tsx                       screen, settings, sidebar, command, timeline contributions
-  snapshot-cache.ts                  shared snapshot cache for screen/sidebar
-  screen/                            Aven screen, header, states
-  list/                              tabs, More menu, toolbar, filter, rows, states
-  detail/                            detail panel, Markdown, gallery, lightbox
-  launch/                            Start agent dialog, pickers, provider resolution
-  settings/                          Settings screen and prompt editor
-  timeline/                          agent transcript task card
-  theme/                             Aven tokens, typography, styles
-server/
-  register.ts                        settings, RPC and subscription handlers
-  aven/run.ts                        aven CLI runner, temp export file, timeout, typed errors
-  aven/snapshot.ts                   per-workspace/closedDays cache + single-flight export
-  aven/workspaces.ts                 aven workspace list parser
-  aven/watch.ts                      snapshot polling and change fingerprint
-  aven/detail.ts                     aven show detail mapping
-  aven/attachments.ts                workspace-scoped attachment fetch, size/type caps, sha256 cache
-  aven/projects.ts                   project path matching and send options
-  aven/launch.ts                     workspace/agent/timeline launch flow
-tests/                               unit, server, contract and contract-helper tests
-```
-
-The snapshot cache is in-process, keyed by workspace and closed-days window, fresh for 10 seconds, with single-flight refreshes. `force: true` skips the TTL check for Refresh. Watchers share the same snapshot service and compare projects/tasks/closedDays, ignoring `generatedAt`, so identical re-exports do not emit events.
-
-## Limitations and no writes (v1)
-
-- **Read-only for Aven:** the plugin never creates, edits, completes, or deletes Aven tasks, notes, or attachments. Agents can run the `aven` CLI themselves after launch.
-- **Launch is the only write:** Start agent creates a Paseo workspace and agent and records the launch defaults and timeline row. The Aven task is left untouched.
-- **Attachments:** files share the 12 MiB size cap. Image blobs load into the gallery; non-image files download on demand in the desktop/web client. On other clients the row copies the equivalent `aven attachment get` command. Snapshots carry attachment metadata, never file bytes.
-- **CLI shape drift:** export tables, `aven show`, `aven workspace list`, and `aven project path list` are parsed defensively and surface typed errors; a future Aven format change may need a parser update. Tested with Aven `0.1.58`.
-- **Compact host:** wide and compact layouts are implemented in the plugin screen; sidebar/screen support on mobile still depends on the Paseo client version.
-- **Instance scope:** all plugin data is served from the Paseo daemon host that runs the `aven` CLI; remote daemons need `aven` installed there.
-
-## Manual smoke checklist
-
-1. `npm run typecheck` and `npm test`.
-2. `paseo plugin install "$PWD"` then `paseo plugin reload paseo-aven`; `paseo plugin ls paseo-aven` shows `running`.
-3. Open **Aven** from the sidebar and from Command Center **Aven: Open tasks** on a wide window and a compact window, in light and dark themes.
-4. Views: switch Ready, Queue, Inbox, and a More view; confirm counts, pinning, grouping, sorting, search, and the project filter. Collapse and expand grouped sections.
-5. Detail: open a task, refresh, check metadata, Markdown, notes, dependencies, related tasks, an image attachment and lightbox, a non-image attachment download, and resize/Esc on desktop.
-6. Start agent: open New workspace; check matched project or the unmatched default project, edit the prompt, switch isolation/model/thinking/mode, start, confirm the new agent opens and the transcript shows the task card.
-7. Settings: change workspace, closed-days window, default project, and prompt (including blank reset and live preview); confirm changes persist after leaving and returning.
-8. Error path: set `AVEN_BIN` to a missing path (or run without `aven` on PATH), reload, and confirm the error card quotes the CLI failure and Retry recovers after fixing it.
+`npm run demo` regenerates the demo pages. Install a local checkout with `paseo plugin install <path>` and reload after edits with `paseo plugin reload paseo-aven`. Set `AVEN_BIN` to point at an alternate or missing `aven` binary.
