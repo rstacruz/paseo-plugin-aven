@@ -66,5 +66,32 @@ describe("publishing metadata", () => {
     assert.ok(!/\bnpm install\b/.test(overview), "OVERVIEW must not contain npm install");
     assert.ok(!/\bnpm i\b/.test(overview), "OVERVIEW must not contain npm i");
     assert.ok(!/<callout\b/i.test(overview), "OVERVIEW has no callout tags");
+    assert.ok(!overview.includes("—"), "OVERVIEW has no em dashes");
+    assert.ok(!overview.startsWith("# Aven —"), "OVERVIEW title has no em dash");
+  });
+
+  it("keeps both docs concise and free of single-bullet or bold lead-in lists", () => {
+    for (const [name, text] of [
+      ["README.md", readme],
+      ["OVERVIEW.md", overview],
+    ]) {
+      const sections = text.split(/^## /m).slice(1);
+      for (const section of sections) {
+        const title = section.split("\n")[0];
+        const words = section.trim().split(/\s+/).length;
+        assert.ok(words <= 200, `${name} section "${title}" has ${words} words`);
+      }
+      assert.ok(!/^\*\*[^*]+\*\*$/m.test(text), `${name} has no standalone bold lead-in lines`);
+      let run = 0;
+      for (const line of text.split("\n")) {
+        if (/^[-*] /.test(line)) {
+          run += 1;
+        } else {
+          assert.notEqual(run, 1, `${name} has a single-bullet list`);
+          run = 0;
+        }
+      }
+      assert.notEqual(run, 1, `${name} has a single-bullet list`);
+    }
   });
 });
