@@ -287,7 +287,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       paddingHorizontal: 9,
       flexDirection: "row" as const,
       alignItems: "center" as const,
-      gap: 5,
+      gap: 8,
       minWidth: 0,
     },
     compactControlButton: {
@@ -302,12 +302,9 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       fontSize: compact ? 11 : 11.5,
       lineHeight: 15,
       fontWeight: "500" as const,
+      flexGrow: 1,
       flexShrink: 1,
-    },
-    controlCaret: {
-      color: t.faint,
-      fontSize: 9,
-      lineHeight: 11,
+      minWidth: 0,
     },
     projectFilterDots: {
       flexDirection: "row" as const,

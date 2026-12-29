@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Modal, ScrollView } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
@@ -203,7 +203,7 @@ export function ProjectFilter({
       <Text style={styles.controlText} numberOfLines={1}>
         {summary.label}
       </Text>
-      <Text style={styles.controlCaret}>▾</Text>
+      <Icon name="ChevronDown" size={16} color={tokens.faint} />
     </Pressable>
   );
 

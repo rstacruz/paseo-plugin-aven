@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Modal, ScrollView } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
@@ -17,6 +17,7 @@ import {
 } from "../../shared/views";
 import type { Project } from "../../shared/types";
 import { createAvenStyles } from "../theme/styles";
+import { avenTokens } from "../theme/tokens";
 import { ProjectFilter } from "./project-filter";
 import { AvenSearchField } from "./search-field";
 
@@ -162,6 +163,7 @@ export function AvenListToolbar({
   onOpenMenuChange,
 }: AvenListToolbarProps) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
+  const tokens = useMemo(() => avenTokens(theme), [theme]);
   const tabs: readonly ViewDef[] = PRIMARY_VIEWS.some((def) => def.id === view)
     ? PRIMARY_VIEWS
     : [...PRIMARY_VIEWS, viewDef(view)];
@@ -288,7 +290,7 @@ export function AvenListToolbar({
               <Text style={styles.controlText} numberOfLines={1}>
                 {groupLabel}
               </Text>
-              <Text style={styles.controlCaret}>▾</Text>
+              <Icon name="ChevronDown" size={16} color={tokens.faint} />
             </Pressable>
           </View>
           <View style={[styles.dropdownWrap, styles.compactControlWrap]}>
@@ -307,7 +309,7 @@ export function AvenListToolbar({
               <Text style={styles.controlText} numberOfLines={1}>
                 {sortLabel}
               </Text>
-              <Text style={styles.controlCaret}>▾</Text>
+              <Icon name="ChevronDown" size={16} color={tokens.faint} />
             </Pressable>
           </View>
         </View>
@@ -403,7 +405,7 @@ export function AvenListToolbar({
               <Text style={styles.controlText} numberOfLines={1}>
                 {groupLabel}
               </Text>
-              <Text style={styles.controlCaret}>▾</Text>
+              <Icon name="ChevronDown" size={16} color={tokens.faint} />
             </Pressable>
             {openMenu === "group" ? (
               <View style={styles.dropdownMenu}>
@@ -432,7 +434,7 @@ export function AvenListToolbar({
               <Text style={styles.controlText} numberOfLines={1}>
                 {sortLabel}
               </Text>
-              <Text style={styles.controlCaret}>▾</Text>
+              <Icon name="ChevronDown" size={16} color={tokens.faint} />
             </Pressable>
             {openMenu === "sort" ? (
               <View style={styles.dropdownMenu}>

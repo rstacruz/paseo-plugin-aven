@@ -229,11 +229,6 @@ export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
       fontWeight: "500" as const,
       flexShrink: 1,
     },
-    chipCaret: {
-      color: t.faint,
-      fontSize: 9,
-      lineHeight: 11,
-    },
     optionList: {
       borderWidth: 1,
       borderColor: t.line,

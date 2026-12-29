@@ -279,7 +279,7 @@ export function StartAgentDialog({
               <Text style={styles.chipText} numberOfLines={1}>
                 {modelLabel}
               </Text>
-              <Text style={styles.chipCaret}>▾</Text>
+              <Icon name="ChevronDown" size={14} color={tokens.faint} />
             </Pressable>
             {dialog.thinkingOptions.length > 0 ? (
               <Pressable
@@ -297,7 +297,7 @@ export function StartAgentDialog({
                 <Text style={styles.chipText} numberOfLines={1}>
                   {thinkingLabel}
                 </Text>
-                <Text style={styles.chipCaret}>▾</Text>
+                <Icon name="ChevronDown" size={14} color={tokens.faint} />
               </Pressable>
             ) : null}
             {dialog.modes.length > 0 ? (
@@ -316,7 +316,7 @@ export function StartAgentDialog({
                 <Text style={styles.chipText} numberOfLines={1}>
                   {modeLabel}
                 </Text>
-                <Text style={styles.chipCaret}>▾</Text>
+                <Icon name="ChevronDown" size={14} color={tokens.faint} />
               </Pressable>
             ) : null}
           </View>
