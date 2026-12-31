@@ -355,7 +355,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     },
     projectFilterSearch: {
       height: 28,
-      borderRadius: 7,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: t.line2,
       backgroundColor: t.panel,
@@ -489,7 +489,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       alignItems: "center" as const,
       height: 28,
       paddingHorizontal: 10,
-      borderRadius: 7,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: t.line2,
       backgroundColor: t.panel,
