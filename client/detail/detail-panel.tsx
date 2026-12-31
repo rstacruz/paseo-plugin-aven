@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
 import { copyText, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, View } from "react-native";
 import { avenIssue, type AvenIssue } from "../../shared/contract";
 import type { Task } from "../../shared/types";
@@ -37,8 +37,8 @@ export interface AvenDetailPanelProps {
   readonly initialIssue: AvenIssue | null;
   readonly widthFraction: number | null;
   readonly containerWidth: number | null;
-  /** Slot for PR 7's Start agent button; rendered before Copy ref. */
-  readonly renderPrimaryAction?: () => ReactNode;
+  /** Opens the Start agent dialog for this task. */
+  readonly onStartAgent?: () => void;
   onIssueLoaded(issue: AvenIssue): void;
   onWidthFractionChange(fraction: number): void;
   onClose(): void;
@@ -57,7 +57,7 @@ export function AvenDetailPanel({
   initialIssue,
   widthFraction,
   containerWidth,
-  renderPrimaryAction,
+  onStartAgent,
   onIssueLoaded,
   onWidthFractionChange,
   onClose,
@@ -75,10 +75,13 @@ export function AvenDetailPanel({
   const [localFraction, setLocalFraction] = useState<number | null>(widthFraction);
   const [resizing, setResizing] = useState(false);
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const issueRef = useRef<AvenIssue | null>(initialIssue);
   const previewRef = useRef<AttachmentPreview | null>(preview);
   previewRef.current = preview;
+  const menuOpenRef = useRef(menuOpen);
+  menuOpenRef.current = menuOpen;
   const requestRef = useRef(0);
   const onIssueLoadedRef = useRef(onIssueLoaded);
   onIssueLoadedRef.current = onIssueLoaded;
@@ -124,6 +127,10 @@ export function AvenDetailPanel({
   useEffect(
     () =>
       listenForEscape(() => {
+        if (menuOpenRef.current) {
+          setMenuOpen(false);
+          return;
+        }
         if (previewRef.current !== null) {
           setPreview(null);
           return;
@@ -240,6 +247,14 @@ export function AvenDetailPanel({
           panelWidth === null ? null : { width: panelWidth },
         ]}
       >
+        {!compact && menuOpen ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close actions menu"
+            onPress={() => setMenuOpen(false)}
+            style={styles.detailMenuScrim}
+          />
+        ) : null}
         {compact ? null : (
           <View
             accessibilityRole="adjustable"
@@ -260,6 +275,9 @@ export function AvenDetailPanel({
           priority={issue?.priority ?? task.priority}
           status={issue?.status ?? task.status}
           busy={busy}
+          menuOpen={menuOpen}
+          onMenuOpenChange={setMenuOpen}
+          onStartAgent={onStartAgent}
           onRefresh={() => void load()}
           onClose={onClose}
           onCopyRef={copyRef}
@@ -278,11 +296,9 @@ export function AvenDetailPanel({
             nowSeconds={Math.floor(nowMs / 1000)}
             onOpenTask={onOpenTask}
             canOpenTask={canOpenTask}
-            onCopyRef={copyRef}
             onOpenLink={openLink}
             onRetry={() => void load()}
             onPreviewAttachment={setPreview}
-            renderPrimaryAction={renderPrimaryAction}
           />
         </ScrollView>
       </View>

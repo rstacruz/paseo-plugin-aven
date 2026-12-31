@@ -138,9 +138,14 @@
   .detail-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 2; }
   .detail-header { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .detail-header-spacer { flex: 1; min-width: 4px; }
-  .detail-ref-chip { height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line2); background: var(--raised); color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; display: flex; align-items: center; }
+  .detail-ref-text { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
   .detail-icon-button { width: 32px; height: 32px; border: 0; border-radius: 0; background: transparent; display: grid; place-items: center; color: var(--body); flex-shrink: 0; }
   .detail-icon-button:active { opacity: 0.65; }
+  .detail-more-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
+  .detail-menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
@@ -152,10 +157,6 @@
   .detail-breadcrumb-epic-muted { color: var(--faint); }
   .detail-title { color: var(--ink); font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.1px; }
   .detail-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-  .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 1px; }
-  .start-button { display: flex; align-items: center; gap: 6px; background: var(--fill); border: 1px solid var(--fill-top); border-radius: 7px; padding: 6px 10px; color: var(--on-fill); font-size: 11.5px; line-height: 15px; font-weight: 600; min-height: 28px; }
-  .detail-copy-button { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line2); border-radius: 7px; padding: 6px 9px; color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 600; }
-  .detail-copy-button svg { color: var(--muted); }
   .detail-section { display: flex; flex-direction: column; gap: 6px; }
   .detail-section-head { display: flex; align-items: baseline; gap: 6px; }
   .detail-section-title { color: var(--faint); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
@@ -962,12 +963,15 @@
     <div class="detail-panel" aria-label="Task details">
       <div class="detail-resize-handle"></div>
       <div class="detail-header">
-        <span class="detail-ref-chip">API-83</span>
+        <span class="detail-ref-text">API-83</span>
         <div class="detail-header-spacer"></div>
         <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
         <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-        <span class="detail-icon-button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>
-        <span class="detail-icon-button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+        <div class="detail-more-wrap">
+          <span class="detail-icon-button" role="button" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          
+        </div>
+        <span class="detail-icon-button" role="button" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
       </div>
       <div class="detail-scroll">
         <div class="detail-body">
@@ -980,10 +984,281 @@
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
             <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
-            <div class="detail-actions">
-              <span class="start-button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg><span>Start agent</span></span>
-              <span class="detail-copy-button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy ref</span></span>
-            </div>
+          </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Owner</span><span class="kv-value">Platform</span></div><div class="kv-row"><span class="kv-key">Estimate</span><span class="kv-value">3d</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Links</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Issue</span><span class="kv-link">github.com/acme/api-server/issues/214</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Description</span></div>
+      <div class="md-box"><div class="md-blocks"><div class="md-heading md-heading-large">Context</div><div class="md-paragraph">Uploads currently share a single limit across all endpoints.</div><div class="md-list"><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Limit each API key to 60 uploads per minute</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Return <code class="md-code">429</code> with a <code class="md-code">Retry-After</code> header</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Keep the existing burst allowance for trusted clients</span></div></div><div class="md-paragraph">See <span class="md-link">API guidelines</span>.</div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dependencies</span></div>
+      <div class="detail-subhead">Blocked by</div>
+        <div class="detail-task-list"><div class="detail-task-row detail-task-row-first">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="done"><span class="sg-done" style="background:#a09b93">✓</span></span>
+      <span class="detail-task-title">Add smoke tests for billing</span>
+      
+      <span class="detail-task-ref">API-60</span>
+    </div></div>
+    </div>
+          
+          
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Attachments</span><span class="detail-section-count">· 3</span></div>
+      <div class="detail-attachment-block"><div class="attachment-gallery"><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:1200/720"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+        <rect width="240" height="144" fill="#151822"/>
+        <g stroke="#262c3a" stroke-width="1">
+          <line x1="20" y1="28" x2="224" y2="28"/>
+          <line x1="20" y1="54" x2="224" y2="54"/>
+          <line x1="20" y1="80" x2="224" y2="80"/>
+          <line x1="20" y1="106" x2="224" y2="106"/>
+        </g>
+        <path d="M20 106 C 40 104 50 102 66 88 C 82 74 92 42 108 36 C 124 30 140 78 158 96 C 176 112 200 110 224 108" fill="none" stroke="#5cb5ff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M20 106 C 40 105 52 105 68 104 C 84 103 96 104 112 104 C 130 105 144 106 162 106 C 184 107 204 107 224 107" fill="none" stroke="#b68af5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+        <rect x="20" y="12" width="70" height="6" rx="3" fill="#3a4052"/>
+      </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">rate-limit-chart.png</div>
+            <div class="attachment-alt">Uploads per minute before and after limiting</div>
+            <div class="attachment-meta">1200×720 · 180.0 KiB</div>
+          </div>
+        </div><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:900/600"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="144" fill="#181b23"/>
+      <rect x="26" y="20" width="188" height="104" rx="10" fill="#11141b" stroke="#2c3342"/>
+      <circle cx="42" cy="38" r="4" fill="#e8595c"/>
+      <text x="56" y="42" font-family="ui-monospace, monospace" font-size="10" fill="#e8595c">429 Too Many Requests</text>
+      <rect x="40" y="58" width="110" height="6" rx="3" fill="#3a4052"/>
+      <rect x="40" y="72" width="150" height="6" rx="3" fill="#2b3140"/>
+      <rect x="40" y="90" width="86" height="16" rx="5" fill="#2a2438" stroke="#5b4b7c"/>
+      <text x="49" y="102" font-family="ui-monospace, monospace" font-size="9" fill="#c8b6ee">Retry-After: 60</text>
+    </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">429-response.png</div>
+            <div class="attachment-alt">Sample 429 response with Retry-After header</div>
+            <div class="attachment-meta">900×600 · 94.2 KiB</div>
+          </div>
+        </div></div><div class="attachment-list"><div class="attachment-row attachment-row-first">
+          <span class="attachment-file-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+          <span class="attachment-file-name">rate-limit-notes.pdf</span>
+          <span class="attachment-file-meta">application/pdf · 47.1 KiB</span>
+          <span class="attachment-file-ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>
+        </div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dates</span></div>
+      <div class="detail-date-grid"><div class="detail-date-row"><span class="detail-date-label">Created</span><span class="detail-date-value">Dec 17, 2026</span></div><div class="detail-date-row"><span class="detail-date-label">Updated</span><span class="detail-date-value">Dec 23, 2026 · 2h ago</span></div><div class="detail-date-row"><span class="detail-date-label">Available</span><span class="detail-date-value">Dec 23, 2026</span></div></div>
+    </div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+    </div>
+  </section>
+
+  <!-- Frame: detail-menu -->
+  <section class="frame" id="detail-menu">
+    <div class="copy">
+      <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg></span><strong>Aven</strong><span>task workspace for Paseo</span></p>
+      <h2>Rare actions, one click away</h2>
+      <p class="lede">The overflow menu keeps Start agent, Copy ref, and Refresh off the reading surface.</p>
+    </div>
+    <div class="shot">
+      <div class="screen catalogue">
+    <div class="header">
+      <div class="header-row">
+        <div class="brand">
+          <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span class="brand-title">Aven</span>
+        </div>
+        <div class="search-column"><div class="search-wrap"><span class="search-input">Search title, ref, labels, metadata…</span></div></div>
+        <div class="header-right">
+          <span class="as-of">as of just now</span>
+          <span class="icon-button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>
+          <span class="icon-button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="tabs-row">
+        <div class="tabs">
+          <span class="tab tab-active" aria-label="Ready, 9">
+        <span class="tab-text active">Ready</span>
+        <span class="tab-count active">9</span>
+      </span><span class="tab" aria-label="Queue, 11">
+        <span class="tab-text">Queue</span>
+        <span class="tab-count">11</span>
+      </span><span class="tab" aria-label="Backlog, 1">
+        <span class="tab-text">Backlog</span>
+        <span class="tab-count">1</span>
+      </span>
+          <div class="more-wrap">
+            <span class="more-button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+            
+          </div>
+        </div>
+        <div class="filter-controls">
+          <div class="dropdown-wrap"><div class="control-button"><span class="control-text">All projects</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+          <div class="dropdown-wrap">
+            <div class="control-button"><span class="control-text">By queue</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+            
+          </div>
+          <div class="dropdown-wrap">
+            <div class="control-button"><span class="control-text">Queue order</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="list-wrap"><div class="group-section">
+          <div class="group-head">
+      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      
+      <span class="group-name">Needs action</span>
+      <span class="group-count">4</span>
+    </div><div class="row row-first">
+      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
+      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Resolve pricing table sync conflict</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-142</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">pricing</span></span><span class="cue cue-bad">Conflict</span></div>
+      <div class="row-age">2h</div>
+    </div><div class="row">
+      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
+      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Ship onboarding checklist</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-118</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">growth</span></span><span class="cue cue-warn">Due today</span></div>
+      <div class="row-age">3h</div>
+    </div><div class="row">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Refactor search indexer</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">API-79</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">search</span></span><span class="cue cue-warn">No activity for 9d</span></div>
+      <div class="row-age">9d</div>
+    </div><div class="row">
+      <span class="glyph-slot" aria-label="urgent"><span class="pg-urgent"><i></i><i></i></span></span>
+      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Approve migration for the orders table</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">API-87</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">backend</span></span></div>
+      <div class="row-age">12m</div>
+    </div>
+        </div><div class="group-section">
+          <div class="group-head">
+      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      
+      <span class="group-name">Available</span>
+      <span class="group-count">1</span>
+    </div><div class="row row-first">
+      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
+      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Add rate limiting to the upload endpoint</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">API-83</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span><span class="cue cue-good">Available since 2h</span><span class="chip"><span class="img-ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span class="chip-text">2</span></span></div>
+      <div class="row-age">2h</div>
+    </div>
+        </div><div class="group-section">
+          <div class="group-head">
+      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      
+      <span class="group-name">Focus</span>
+      <span class="group-count">2</span>
+    </div><div class="row row-first">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Build settings empty state</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-131</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">design</span></span></div>
+      <div class="row-age">45m</div>
+    </div><div class="row">
+      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
+      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Fix flaky login test on Android</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">MOB-42</span></span><span class="chip"><span class="chip-dot" style="background:#ffcf57"></span><span class="chip-text">Mobile</span></span><span class="chip"><span class="chip-text chip-tag-text">quality</span></span></div>
+      <div class="row-age">3h</div>
+    </div>
+        </div><div class="group-section">
+          <div class="group-head">
+      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      
+      <span class="group-name">Medium priority</span>
+      <span class="group-count">1</span>
+    </div><div class="row row-first">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Write API pagination guide</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">API-71</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">docs</span></span></div>
+      <div class="row-age">5h</div>
+    </div>
+        </div><div class="group-section">
+          <div class="group-head">
+      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      
+      <span class="group-name">Triage</span>
+      <span class="group-count">1</span>
+    </div><div class="row row-first">
+      <span class="glyph-slot" aria-label="low"><span class="pg-bars"><i style="height:5px;background:#a09b93;opacity:1"></i><i style="height:9px;background:#a09b93;opacity:0.25"></i><i style="height:12px;background:#a09b93;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="inbox"><span class="sg-ring" style="border:1.5px dotted #b68af5"></span></span>
+      <div class="row-title-col">
+        <div class="title-line"><span class="row-title">Investigate slow dashboard load</span></div>
+      </div>
+      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-120</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">performance</span></span></div>
+      <div class="row-age">30m</div>
+    </div>
+        </div></div>
+    </div>
+    <div class="detail-scrim"></div>
+    <div class="detail-panel" aria-label="Task details">
+      <div class="detail-resize-handle"></div>
+      <div class="detail-header">
+        <span class="detail-ref-text">API-83</span>
+        <div class="detail-header-spacer"></div>
+        <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
+        <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
+        <div class="detail-more-wrap">
+          <span class="detail-icon-button" role="button" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          <div class="detail-more-menu" role="menu" aria-label="More actions">
+        <div class="menu-item" role="menuitem" aria-label="Start agent"><span class="detail-menu-label"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg><span class="menu-item-text">Start agent</span></span></div>
+        <div class="menu-item" role="menuitem" aria-label="Copy ref"><span class="detail-menu-label"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span class="menu-item-text">Copy ref</span></span><span class="menu-item-count">API-83</span></div>
+        <div class="detail-menu-divider"></div>
+        <div class="menu-item" role="menuitem" aria-label="Refresh task details"><span class="detail-menu-label"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="menu-item-text">Refresh</span></span></div>
+      </div>
+        </div>
+        <span class="detail-icon-button" role="button" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+      </div>
+      <div class="detail-scroll">
+        <div class="detail-body">
+          <div class="detail-top">
+            <div class="detail-breadcrumb">
+      <span class="detail-breadcrumb-dot" style="background:#ff745c"></span>
+      <span class="detail-breadcrumb-project">API Server</span>
+      <span class="detail-breadcrumb-sep">›</span>
+      <span class="detail-breadcrumb-epic">Reliability hardening</span>
+    </div>
+            <div class="detail-title">Add rate limiting to the upload endpoint</div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>

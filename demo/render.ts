@@ -850,7 +850,12 @@ function attachmentArtwork(spec: AttachmentSpec, index: number) {
     </svg>`;
 }
 
-function renderDetailPanel(task: Task, issue: AvenIssue, nowSeconds: number) {
+function renderDetailPanel(
+  task: Task,
+  issue: AvenIssue,
+  nowSeconds: number,
+  detailMenu = false,
+) {
   const epic = issue.epicParent;
   const project = task.project || task.projectKey;
   const { rows: metadataRows, links } = partitionMetadata(issue.metadata);
@@ -1016,16 +1021,28 @@ function renderDetailPanel(task: Task, issue: AvenIssue, nowSeconds: number) {
     chipBits.push(`<span class="chip"><span class="chip-text chip-tag-text">${esc(label)}</span></span>`);
   }
 
+  const detailMenuHtml = detailMenu
+    ? `<div class="detail-more-menu" role="menu" aria-label="More actions">
+        <div class="menu-item" role="menuitem" aria-label="Start agent"><span class="detail-menu-label">${icon("sparkles", 13)}<span class="menu-item-text">Start agent</span></span></div>
+        <div class="menu-item" role="menuitem" aria-label="Copy ref"><span class="detail-menu-label">${icon("copy", 13)}<span class="menu-item-text">Copy ref</span></span><span class="menu-item-count">${esc(issue.ref)}</span></div>
+        <div class="detail-menu-divider"></div>
+        <div class="menu-item" role="menuitem" aria-label="Refresh task details"><span class="detail-menu-label">${icon("refresh", 13)}<span class="menu-item-text">Refresh</span></span></div>
+      </div>`
+    : "";
+
   return `<div class="detail-scrim"></div>
     <div class="detail-panel" aria-label="Task details">
       <div class="detail-resize-handle"></div>
       <div class="detail-header">
-        <span class="detail-ref-chip">${esc(issue.ref)}</span>
+        <span class="detail-ref-text">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
         ${priorityGlyph(issue.priority)}
         ${statusGlyph(issue.status)}
-        <span class="detail-icon-button">${icon("refresh", 14)}</span>
-        <span class="detail-icon-button">${icon("x", 15)}</span>
+        <div class="detail-more-wrap">
+          <span class="detail-icon-button" role="button" aria-label="More actions">${icon("ellipsis", 16)}</span>
+          ${detailMenuHtml}
+        </div>
+        <span class="detail-icon-button" role="button" aria-label="Close details">${icon("x", 15)}</span>
       </div>
       <div class="detail-scroll">
         <div class="detail-body">
@@ -1033,10 +1050,6 @@ function renderDetailPanel(task: Task, issue: AvenIssue, nowSeconds: number) {
             ${breadcrumb}
             <div class="detail-title">${esc(issue.title)}</div>
             <div class="detail-chips">${chipBits.join("")}</div>
-            <div class="detail-actions">
-              <span class="start-button">${icon("sparkles", 13)}<span>Start agent</span></span>
-              <span class="detail-copy-button">${icon("copy", 12)}<span>Copy ref</span></span>
-            </div>
           </div>
           ${metaTable}
           ${linksTable}
@@ -1126,6 +1139,7 @@ export interface ScreenSpec {
   readonly selectedRef?: string | null;
   readonly issue?: AvenIssue | null;
   readonly launchRef?: string | null;
+  readonly detailMenu?: boolean;
   readonly collapsed?: readonly string[];
   readonly nowSeconds?: number;
   readonly className?: string;
@@ -1197,7 +1211,7 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
   const detailHtml =
     selectedTask === null || issueForSelected === null
       ? ""
-      : renderDetailPanel(selectedTask, issueForSelected, nowSeconds);
+      : renderDetailPanel(selectedTask, issueForSelected, nowSeconds, spec.detailMenu ?? false);
 
   const launchTask =
     spec.launchRef === null || spec.launchRef === undefined
@@ -1386,9 +1400,14 @@ function screenCss() {
   .detail-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 2; }
   .detail-header { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .detail-header-spacer { flex: 1; min-width: 4px; }
-  .detail-ref-chip { height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line2); background: var(--raised); color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; display: flex; align-items: center; }
+  .detail-ref-text { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
   .detail-icon-button { width: 32px; height: 32px; border: 0; border-radius: 0; background: transparent; display: grid; place-items: center; color: var(--body); flex-shrink: 0; }
   .detail-icon-button:active { opacity: 0.65; }
+  .detail-more-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
+  .detail-menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
@@ -1400,10 +1419,6 @@ function screenCss() {
   .detail-breadcrumb-epic-muted { color: var(--faint); }
   .detail-title { color: var(--ink); font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.1px; }
   .detail-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-  .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 1px; }
-  .start-button { display: flex; align-items: center; gap: 6px; background: var(--fill); border: 1px solid var(--fill-top); border-radius: 7px; padding: 6px 10px; color: var(--on-fill); font-size: 11.5px; line-height: 15px; font-weight: 600; min-height: 28px; }
-  .detail-copy-button { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line2); border-radius: 7px; padding: 6px 9px; color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 600; }
-  .detail-copy-button svg { color: var(--muted); }
   .detail-section { display: flex; flex-direction: column; gap: 6px; }
   .detail-section-head { display: flex; align-items: baseline; gap: 6px; }
   .detail-section-title { color: var(--faint); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
@@ -1600,6 +1615,20 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
         sort: "queue",
         selectedRef: "API-83",
         issue: { ...issueFixture, notes: [], related: [] },
+        className: "catalogue",
+      }),
+    },
+    {
+      id: "detail-menu",
+      headline: "Rare actions, one click away",
+      sub: "The overflow menu keeps Start agent, Copy ref, and Refresh off the reading surface.",
+      screen: renderScreen(fx, {
+        view: "ready",
+        group: "queue",
+        sort: "queue",
+        selectedRef: "API-83",
+        issue: { ...issueFixture, notes: [], related: [] },
+        detailMenu: true,
         className: "catalogue",
       }),
     },

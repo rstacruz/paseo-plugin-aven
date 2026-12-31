@@ -25,11 +25,9 @@ export function DetailBody({
   nowSeconds,
   onOpenTask,
   canOpenTask,
-  onCopyRef,
   onOpenLink,
   onRetry,
   onPreviewAttachment,
-  renderPrimaryAction,
 }: {
   readonly theme: PluginTheme;
   readonly compact: boolean;
@@ -43,11 +41,9 @@ export function DetailBody({
   readonly nowSeconds: number;
   onOpenTask(ref: string): void;
   canOpenTask(ref: string): boolean;
-  onCopyRef(): void;
   onOpenLink(url: string): void;
   onRetry(): void;
   onPreviewAttachment(preview: AttachmentPreview): void;
-  renderPrimaryAction?: () => ReactNode;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
@@ -410,21 +406,6 @@ export function DetailBody({
               <Text style={[styles.chipText, styles.chipTagText]}>{label}</Text>
             </View>
           ))}
-        </View>
-        <View style={styles.detailActions}>
-          {renderPrimaryAction?.()}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Copy task ref"
-            onPress={onCopyRef}
-            style={({ pressed }) => [
-              styles.detailCopyButton,
-              pressed && styles.detailCopyButtonPressed,
-            ]}
-          >
-            <Icon name="Copy" size={12} color={tokens.muted} />
-            <Text style={styles.detailCopyButtonText}>Copy ref</Text>
-          </Pressable>
         </View>
       </View>
 
