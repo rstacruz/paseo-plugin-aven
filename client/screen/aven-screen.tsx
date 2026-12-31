@@ -30,7 +30,6 @@ import {
   type ViewId,
 } from "../../shared/views";
 import { AvenDetailPanel } from "../detail/detail-panel";
-import { StartAgentButton } from "../launch/start-agent-button";
 import { StartAgentDialog } from "../launch/start-agent-dialog";
 import { AvenListToolbar, type ToolbarMenu } from "../list/list-toolbar";
 import { avenErrorText, formatAsOf } from "../list/format";
@@ -336,16 +335,9 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     [snapshot],
   );
 
-  const renderPrimaryAction = useCallback(() => {
-    if (selectedTask === null) return null;
-    return (
-      <StartAgentButton
-        theme={theme}
-        compact={compact}
-        onPress={() => setLaunchTask(selectedTask)}
-      />
-    );
-  }, [compact, selectedTask, theme]);
+  const startSelectedAgent = useCallback(() => {
+    if (selectedTask !== null) setLaunchTask(selectedTask);
+  }, [selectedTask]);
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
   const hasFilters =
@@ -501,7 +493,7 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
           initialIssue={detailCacheRef.current.get(selectedTask.ref) ?? null}
           widthFraction={settings.status === "ready" ? settings.values.detailWidthFraction : null}
           containerWidth={screenWidth}
-          renderPrimaryAction={renderPrimaryAction}
+          onStartAgent={selectedTask === null ? undefined : startSelectedAgent}
           onIssueLoaded={rememberIssue}
           onWidthFractionChange={handleWidthFractionChange}
           onClose={closeDetail}

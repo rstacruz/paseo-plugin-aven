@@ -66,6 +66,7 @@ describe("Aven demo", () => {
     const toolbar = source("client/list/list-toolbar.tsx");
     const projectFilter = source("client/list/project-filter.tsx");
     const detailBody = source("client/detail/detail-body.tsx");
+    const detailHeader = source("client/detail/detail-header.tsx");
     const launchDialog = source("client/launch/start-agent-dialog.tsx");
     const queue = source("shared/queue.ts");
 
@@ -91,6 +92,9 @@ describe("Aven demo", () => {
     for (const label of ["Metadata", "Links", "Description", "Dependencies", "Notes", "Related", "Attachments", "Dates"]) {
       assert.ok(detailBody.includes(label), `detail body is missing section: ${label}`);
     }
+    for (const label of ["More actions", "Start agent", "Copy ref", "Refresh"]) {
+      assert.ok(detailHeader.includes(label), `detail header is missing label: ${label}`);
+    }
     const fullDetail = renderScreen(fixture, {
       selectedRef: "API-83",
       issue: issueFixture,
@@ -105,11 +109,37 @@ describe("Aven demo", () => {
     }
   });
 
+  it("renders the detail overflow menu only when opened", () => {
+    const closed = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      nowSeconds,
+    });
+    const open = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      detailMenu: true,
+      nowSeconds,
+    });
+    assert.ok(!closed.includes("detail-more-menu"), "closed detail has no menu");
+    assert.ok(!closed.includes("detail-actions"), "detail has no action row");
+    assert.ok(!closed.includes("detail-copy-button"), "detail has no Copy ref pill");
+    assert.ok(open.includes("detail-more-menu"), "open detail renders the menu");
+    assert.ok(open.includes("detail-ref-text"), "detail shows the ref as plain mono text");
+    assert.ok(!open.includes("detail-ref-chip"), "detail has no ref chip");
+    for (const label of ["Start agent", "Copy ref", "Refresh"]) {
+      assert.ok(open.includes(label), `detail menu is missing: ${label}`);
+    }
+    assert.ok(open.includes('aria-label="More actions"'), "menu button has an accessible label");
+    assert.ok(open.includes('<span class="menu-item-count">API-83</span>'), "Copy ref shows the ref hint");
+  });
+
   it("covers every catalogue frame and the project filter", () => {
-    for (const id of ["overview", "views", "projects", "detail", "start-agent"]) {
+    for (const id of ["overview", "views", "projects", "detail", "detail-menu", "start-agent"]) {
       assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);
     }
     assert.ok(catalogue.includes("Every Aven view, one click away"), "catalogue shows the views frame");
+    assert.ok(catalogue.includes("Rare actions, one click away"), "catalogue shows the detail menu frame");
     assert.ok(catalogue.includes("Filter by project. Find anything."), "catalogue shows the project filter frame");
     assert.ok(catalogue.includes("2/3 projects"), "catalogue shows the filtered project summary");
     assert.ok(catalogue.includes("Web App"), "catalogue lists Web App");
