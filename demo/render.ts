@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { AvenIssue, AvenIssueAttachment, AvenSnapshot } from "../shared/contract";
 import { projectFilterSummary, projectTaskCounts } from "../shared/filter";
+import { filterLabels, hasExactLabel, labelDiff } from "../shared/labels";
 import { defaultTaskPrompt } from "../shared/launch";
 import {
   TASK_PRIORITIES,
@@ -471,6 +472,7 @@ const ICON_PATHS = {
   arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   ellipsis:
     '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
 } as const;
@@ -921,13 +923,63 @@ function attachmentArtwork(spec: AttachmentSpec, index: number) {
     </svg>`;
 }
 
+const DEMO_WORKSPACE_LABELS = ["frontend-work", "incident-triage", "ready-for-agent", "security"];
+
+function labelEditorContentHtml(
+  query: string,
+  currentLabels: readonly string[],
+  staged: readonly string[],
+) {
+  const allLabels = Array.from(
+    new Set([...currentLabels, ...DEMO_WORKSPACE_LABELS, ...staged]),
+  ).sort((a, b) => a.localeCompare(b));
+  const visible = filterLabels(allLabels, query);
+  const trimmed = query.trim();
+  const showCreate = trimmed.length > 0 && !hasExactLabel(allLabels, trimmed);
+  const diff = labelDiff(currentLabels, staged);
+  const applyDisabled = diff.labelsAdd.length === 0 && diff.labelsRemove.length === 0;
+  const rows = visible
+    .map((label) => {
+      const checked = staged.includes(label);
+      return `<div class="label-option" role="checkbox" aria-label="${esc(label)}" aria-checked="${checked}"><span class="label-check${checked ? " label-check-on" : ""}">${checked ? icon("check", 10) : ""}</span><span class="label-option-text">${esc(label)}</span></div>`;
+    })
+    .join("");
+  const createRow = showCreate
+    ? `<div class="label-create" role="button" aria-label="Create label ${esc(trimmed)}"><span class="label-create-icon">${icon("plus", 13)}</span><span>Create '${esc(trimmed)}'</span></div>`
+    : "";
+  const empty =
+    visible.length === 0 && !showCreate
+      ? `<div class="label-empty">No labels match.</div>`
+      : "";
+  return `<div class="label-editor">
+    <div class="label-search${query.length > 0 ? " label-search-value" : ""}" role="searchbox" aria-label="Search labels">${query.length > 0 ? esc(query) : "Search labels…"}</div>
+    <div class="label-list">${rows}${createRow}${empty}</div>
+    <div class="label-footer">
+      <span class="label-pill" role="button" aria-label="Cancel">Cancel</span>
+      <span class="label-pill label-pill-primary${applyDisabled ? " label-pill-disabled" : ""}" role="button" aria-label="Apply label changes">Apply</span>
+    </div>
+  </div>`;
+}
+
 function renderDetailPanel(
   task: Task,
   issue: AvenIssue,
   nowSeconds: number,
-  detailMenu = false,
-  statusPicker = false,
-  priorityPicker = false,
+  {
+    detailMenu = false,
+    statusPicker = false,
+    priorityPicker = false,
+    compact = false,
+    labelSheet = false,
+    labelQuery = "",
+  }: {
+    readonly detailMenu?: boolean;
+    readonly statusPicker?: boolean;
+    readonly priorityPicker?: boolean;
+    readonly compact?: boolean;
+    readonly labelSheet?: boolean;
+    readonly labelQuery?: string;
+  } = {},
 ) {
   const epic = issue.epicParent;
   const project = task.project || task.projectKey;
@@ -1091,8 +1143,19 @@ function renderDetailPanel(
     chipBits.push(`<span class="chip"><span class="chip-text chip-tag-text">${esc(tag)}</span></span>`);
   }
   for (const label of issue.labels) {
-    chipBits.push(`<span class="chip"><span class="chip-text chip-tag-text">${esc(label)}</span></span>`);
+    chipBits.push(`<span class="chip"><span class="chip-text chip-tag-text">${esc(label)}</span><span class="chip-remove" role="button" aria-label="Remove label ${esc(label)}">${icon("x", 9)}</span></span>`);
   }
+  const stagedLabels = labelSheet ? [...issue.labels, "frontend-work"] : issue.labels;
+  const labelTrigger = `<span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="${labelSheet}">+ Label</span>`;
+  const wideLabelPopover =
+    labelSheet && !compact
+      ? `<div class="label-popover" role="menu" aria-label="Labels">${labelEditorContentHtml(labelQuery, issue.labels, stagedLabels)}</div>`
+      : "";
+  chipBits.push(`<span class="label-editor-wrap">${labelTrigger}${wideLabelPopover}</span>`);
+  const compactLabelSheet =
+    labelSheet && compact
+      ? `<div class="label-scrim"></div><div class="label-sheet" role="dialog" aria-label="Labels"><div class="label-sheet-head"><span class="label-sheet-title">Labels</span><span class="label-sheet-close" role="button" aria-label="Close labels">${icon("x", 15)}</span></div>${labelEditorContentHtml(labelQuery, issue.labels, stagedLabels)}</div>`
+      : "";
 
   const detailMenuHtml = detailMenu
     ? `<div class="detail-more-menu" role="menu" aria-label="More actions">
@@ -1103,10 +1166,20 @@ function renderDetailPanel(
       </div>`
     : "";
 
-  return `<div class="detail-scrim"></div>
-    <div class="detail-panel" aria-label="Task details">
-      <div class="detail-resize-handle"></div>
+  const scrimHtml = compact ? "" : `<div class="detail-scrim"></div>`;
+  const resizeHtml = compact ? "" : `<div class="detail-resize-handle"></div>`;
+  const backButton = compact
+    ? `<span class="detail-icon-button" role="button" aria-label="Close details">${icon("arrowLeft", 15)}</span>`
+    : "";
+  const closeButton = compact
+    ? ""
+    : `<span class="detail-icon-button" role="button" aria-label="Close details">${icon("x", 15)}</span>`;
+
+  return `${scrimHtml}
+    <div class="detail-panel${compact ? " compact" : ""}" aria-label="Task details">
+      ${resizeHtml}
       <div class="detail-header">
+        ${backButton}
         <span class="detail-ref-text">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
         <div class="detail-priority-wrap">
@@ -1121,7 +1194,7 @@ function renderDetailPanel(
           <span class="detail-icon-button" role="button" aria-label="More actions">${icon("ellipsis", 16)}</span>
           ${detailMenuHtml}
         </div>
-        <span class="detail-icon-button" role="button" aria-label="Close details">${icon("x", 15)}</span>
+        ${closeButton}
       </div>
       <div class="detail-scroll">
         <div class="detail-body">
@@ -1140,7 +1213,7 @@ function renderDetailPanel(
           ${dates}
         </div>
       </div>
-    </div>`;
+    </div>${compactLabelSheet}`;
 }
 
 function renderStartAgentDialog(task: Task) {
@@ -1221,6 +1294,9 @@ export interface ScreenSpec {
   readonly detailMenu?: boolean;
   readonly statusPicker?: boolean;
   readonly priorityPicker?: boolean;
+  readonly compact?: boolean;
+  readonly labelSheet?: boolean;
+  readonly labelQuery?: string;
   readonly collapsed?: readonly string[];
   readonly nowSeconds?: number;
   readonly className?: string;
@@ -1289,17 +1365,31 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
       ? null
       : fx.tasks.find((task) => task.ref === spec.selectedRef) ?? null;
   const issueForSelected = spec.issue ?? (selectedTask?.ref === "API-83" ? issueFixture : null);
+  if (spec.compact) {
+    const compactClass =
+      spec.className === undefined ? "screen compact" : `screen compact ${spec.className}`;
+    if (selectedTask === null || issueForSelected === null) {
+      return `<div class="${compactClass}"></div>`;
+    }
+    return `<div class="${compactClass}">${renderDetailPanel(
+      selectedTask,
+      issueForSelected,
+      nowSeconds,
+      {
+        compact: true,
+        labelSheet: spec.labelSheet ?? false,
+        labelQuery: spec.labelQuery ?? "",
+      },
+    )}</div>`;
+  }
   const detailHtml =
     selectedTask === null || issueForSelected === null
       ? ""
-      : renderDetailPanel(
-          selectedTask,
-          issueForSelected,
-          nowSeconds,
-          spec.detailMenu ?? false,
-          spec.statusPicker ?? false,
-          spec.priorityPicker ?? false,
-        );
+      : renderDetailPanel(selectedTask, issueForSelected, nowSeconds, {
+          detailMenu: spec.detailMenu ?? false,
+          statusPicker: spec.statusPicker ?? false,
+          priorityPicker: spec.priorityPicker ?? false,
+        });
 
   const launchTask =
     spec.launchRef === null || spec.launchRef === undefined
@@ -1367,6 +1457,7 @@ function screenCss() {
     --faint: ${tokens.faint};
     --line: ${tokens.line};
     --line2: ${tokens.line2};
+    --chrome: ${tokens.chrome};
     --accent: ${tokens.accent};
     --tint: ${tokens.tint};
     --tint-line: ${tokens.tintLine};
@@ -1475,6 +1566,25 @@ function screenCss() {
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
+  .chip-remove { display: grid; place-items: center; width: 14px; height: 14px; margin-right: -3px; border-radius: 7px; color: var(--faint); flex-shrink: 0; }
+  .chip-add { padding: 0 7px; color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
+  .label-editor-wrap { position: relative; display: inline-flex; align-items: center; }
+  .label-popover { position: absolute; top: 26px; left: 0; width: 288px; z-index: 95; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .label-editor { display: flex; flex-direction: column; gap: 6px; }
+  .label-search { display: flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--page); color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-search-value { color: var(--body); }
+  .label-list { display: flex; flex-direction: column; gap: 1px; max-height: 240px; overflow: hidden; }
+  .label-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; }
+  .label-check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--line2); background: var(--page); display: grid; place-items: center; flex-shrink: 0; }
+  .label-check-on { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); }
+  .label-option-text { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-create { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; color: var(--accent); font-size: 12.5px; line-height: 16px; font-weight: 600; }
+  .label-create-icon { display: grid; place-items: center; width: 15px; flex-shrink: 0; }
+  .label-empty { color: var(--faint); font-size: 11.5px; line-height: 15px; padding: 8px; }
+  .label-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .label-pill { border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 6px 12px; }
+  .label-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
+  .label-pill-disabled { opacity: 0.45; }
   .img-ic { display: grid; place-items: center; color: var(--muted); }
   .cue { color: var(--faint); font-size: 10.5px; line-height: 14px; font-weight: 500; white-space: nowrap; }
   .cue-warn { color: var(--warn); }
@@ -1485,6 +1595,15 @@ function screenCss() {
   .empty-title { color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
   .detail-scrim { position: absolute; inset: 0; z-index: 75; background: var(--shade); }
   .detail-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; z-index: 80; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .detail-panel.compact { left: 0; width: auto; border-left: 0; background: var(--page); box-shadow: none; }
+  .detail-panel.compact .detail-header { padding: 8px 12px; background: var(--chrome); }
+  .detail-panel.compact .detail-body { padding: 13px 14px 22px; }
+  .screen.compact { width: 390px; height: 844px; background: var(--page); }
+  .label-scrim { position: absolute; inset: 0; z-index: 95; background: var(--shade); }
+  .label-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 96; background: var(--pop); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 12px 12px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -12px 30px rgba(0,0,0,0.35); }
+  .label-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
+  .label-sheet-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .label-sheet-close { display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); }
   .detail-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 2; }
   .detail-header { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .detail-header-spacer { flex: 1; min-width: 4px; }
@@ -1671,11 +1790,19 @@ const FRAME_CSS = `
   .frame h2 { font-size: 50px; font-weight: 700; letter-spacing: -.025em; line-height: 1.06; margin: 24px 0 0; text-wrap: pretty; color: #f7f8fa; }
   .frame .lede { margin: 20px 0 0; font-size: 19px; line-height: 1.48; color: #9aa1ad; max-width: 430px; text-wrap: pretty; }
   .frame .shot { position: absolute; right: 72px; top: 50%; transform: translateY(-50%); width: 960px; }
+  .frame .shot.phone { width: 390px; right: 220px; }
   .frame .screen.catalogue { border-radius: 18px; border: 1px solid #2a2d35; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .45); }
+  .frame .screen.compact { border-radius: 26px; border: 1px solid #2a2d35; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .45); }
 `;
 
 export function renderCataloguePage(fx: AvenSnapshot = fixture) {
-  const frames: { readonly id: string; readonly headline: string; readonly sub: string; readonly screen: string }[] = [
+  const frames: {
+    readonly id: string;
+    readonly headline: string;
+    readonly sub: string;
+    readonly screen: string;
+    readonly phone?: boolean;
+  }[] = [
     {
       id: "overview",
       headline: "Your Aven task board, inside Paseo",
@@ -1816,6 +1943,30 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
         className: "catalogue",
       }),
     },
+    {
+      id: "label-compact",
+      headline: "Labels right where you read",
+      sub: "Each label chip carries a remove ×; + Label opens the searchable label sheet.",
+      phone: true,
+      screen: renderScreen(fx, {
+        compact: true,
+        selectedRef: "API-83",
+        issue: { ...issueFixture, labels: ["incident-triage", "security"], notes: [], related: [] },
+      }),
+    },
+    {
+      id: "label-sheet",
+      headline: "Stage labels, apply in one write",
+      sub: "Search workspace labels, create a missing one, and apply every change together.",
+      phone: true,
+      screen: renderScreen(fx, {
+        compact: true,
+        selectedRef: "API-83",
+        issue: { ...issueFixture, labels: ["incident-triage", "security"], notes: [], related: [] },
+        labelSheet: true,
+        labelQuery: "incident",
+      }),
+    },
   ];
 
   const eyebrow = `<p class="eyebrow"><span class="tile-ic">${icon("listTodo", 24)}</span><strong>Aven</strong><span>task workspace for Paseo</span></p>`;
@@ -1828,7 +1979,7 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
       <h2>${esc(frame.headline)}</h2>
       <p class="lede">${esc(frame.sub)}</p>
     </div>
-    <div class="shot">
+    <div class="shot${frame.phone ? " phone" : ""}">
       ${frame.screen}
     </div>
   </section>`,

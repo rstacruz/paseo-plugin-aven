@@ -75,7 +75,23 @@ describe("aven edit contract", () => {
       avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { priority: "urgent" } }),
       { ref: "HOM-A3F9", patch: { priority: "urgent" } },
     );
+    assert.deepEqual(
+      avenEditInputSchema.parse({
+        ref: "HOM-A3F9",
+        patch: { labelsAdd: [" Security ", "ready-for-agent"], labelsRemove: ["old"] },
+      }),
+      {
+        ref: "HOM-A3F9",
+        patch: { labelsAdd: ["Security", "ready-for-agent"], labelsRemove: ["old"] },
+      },
+    );
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: {} }));
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { labelsAdd: ["  "] } }),
+    );
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { labelsRemove: [""] } }),
+    );
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { status: "bogus" } }));
     assert.throws(() =>
       avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { priority: "bogus" } }),
@@ -94,6 +110,13 @@ describe("aven edit contract", () => {
     assert.deepEqual(
       avenEditOutputSchema.parse({ issue, applied: { priority: "high" } }).applied,
       { priority: "high" },
+    );
+    assert.deepEqual(
+      avenEditOutputSchema.parse({
+        issue,
+        applied: { labelsAdd: ["security"], labelsRemove: ["old"] },
+      }).applied,
+      { labelsAdd: ["security"], labelsRemove: ["old"] },
     );
     assert.equal(
       avenEditOutputSchema.parse({ issue: null, applied: { status: "done" } }).issue,
@@ -191,6 +214,69 @@ describe("aven edit runner", () => {
     ]);
   });
 
+  it("runs aven edit with repeated --label and --remove-label flags", async () => {
+    const setup = envForEdit({ showStatus: "active" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { labelsAdd: ["ready-for-agent", "backend"], labelsRemove: ["old-label"] },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.applied, {
+      labelsAdd: ["ready-for-agent", "backend"],
+      labelsRemove: ["old-label"],
+    });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--label",
+      "ready-for-agent",
+      "--label",
+      "backend",
+      "--remove-label",
+      "old-label",
+      "--workspace",
+      "work",
+    ]);
+  });
+
+  it("batches status, priority and label flags in one aven edit", async () => {
+    const setup = envForEdit({ showStatus: "active", showPriority: "high" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      {
+        status: "active",
+        priority: "high",
+        labelsAdd: ["security"],
+        labelsRemove: ["old"],
+      },
+      { env: setup.env },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.applied, {
+      status: "active",
+      priority: "high",
+      labelsAdd: ["security"],
+      labelsRemove: ["old"],
+    });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--status",
+      "active",
+      "--priority",
+      "high",
+      "--label",
+      "security",
+      "--remove-label",
+      "old",
+    ]);
+  });
+
   it("omits --workspace when none is given", async () => {
     const setup = envForEdit({ showStatus: "done" });
     const result = await editIssue("HOM-A3F9", { status: "done" }, { env: setup.env });
@@ -213,6 +299,12 @@ describe("aven edit runner", () => {
     }
     await assert.rejects(readFile(emptyPatch.editArgsPath, "utf8"));
 
+    const emptyLabels = envForEdit();
+    const labelsResult = await editIssue("HOM-A3F9", { labelsAdd: [] }, { env: emptyLabels.env });
+    assert.equal(labelsResult.ok, false);
+    if (!labelsResult.ok) assert.equal(labelsResult.error.code, "invalid-input");
+    await assert.rejects(readFile(emptyLabels.editArgsPath, "utf8"));
+
     const emptyRef = envForEdit();
     const refResult = await editIssue("   ", { status: "active" }, { env: emptyRef.env });
     assert.equal(refResult.ok, false);
@@ -232,6 +324,7 @@ describe("aven edit runner", () => {
     }> = [
       { mode: "invalid-status", code: "invalid-input", message: /rejected/, stderr: /invalid-status/ },
       { mode: "invalid-priority", code: "invalid-input", message: /rejected/, stderr: /invalid-priority/ },
+      { mode: "invalid-label", code: "invalid-input", message: /rejected/, stderr: /invalid-label/ },
       { mode: "not-found", code: "not-found", message: /not found/, stderr: /unknown-ref/ },
       { mode: "task-not-found", code: "not-found", message: /not found/, stderr: /task-not-found/ },
       { mode: "conflict", code: "conflict", message: /conflicts/, stderr: /conflicted-field/ },
@@ -337,6 +430,11 @@ describe("aven edit runner", () => {
       })) as { issue: { priority: string } | null; applied: { priority?: string } };
       assert.equal(priorityResult.issue?.priority, "urgent");
       assert.equal(priorityResult.applied.priority, "urgent");
+      const labelsResult = (await handler({
+        ref: "HOM-A3F9",
+        patch: { labelsAdd: ["security"] },
+      })) as { applied: { labelsAdd?: string[] } };
+      assert.deepEqual(labelsResult.applied, { labelsAdd: ["security"] });
 
       process.env.FAKE_AVEN_EDIT_MODE = "conflict";
       await assert.rejects(handler({ ref: "HOM-A3F9", patch: { status: "active" } }), (error) => {

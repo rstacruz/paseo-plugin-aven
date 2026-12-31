@@ -21,6 +21,10 @@ if (args[0] === "edit") {
     process.stderr.write("error invalid-priority input=bogus\n");
     process.exit(1);
   }
+  if (mode === "invalid-label") {
+    process.stderr.write("error invalid-label label=bad\n");
+    process.exit(1);
+  }
   if (mode === "not-found") {
     process.stderr.write("Error: error unknown-ref input=NOPE-XXXX\n");
     process.exit(1);
@@ -135,6 +139,59 @@ if (args[0] === "edit") {
   }
   process.stderr.write("error unknown-project-command\n");
   process.exit(1);
+} else if (args[0] === "label") {
+  const labelArgsFile = process.env.FAKE_AVEN_LABEL_ARGS_FILE;
+  if (labelArgsFile) writeFileSync(labelArgsFile, JSON.stringify(args));
+  if (args[1] === "list") {
+    const listMode = process.env.FAKE_AVEN_LABEL_LIST_MODE ?? "success";
+    if (listMode === "fail") {
+      process.stderr.write("error label-list-failed\n");
+      process.exit(2);
+    }
+    if (listMode === "timeout") {
+      setTimeout(() => {}, 60_000);
+    } else if (listMode === "invalid-json") {
+      process.stdout.write("not json");
+    } else if (listMode === "bad-shape") {
+      process.stdout.write(JSON.stringify({ labels: ["nope"] }));
+    } else {
+      const labels = JSON.parse(
+        process.env.FAKE_AVEN_LABELS ??
+          JSON.stringify(["frontend-work", "ready-for-agent", "security"]),
+      );
+      const searchIndex = args.indexOf("--search");
+      const search = searchIndex >= 0 ? (args[searchIndex + 1] ?? "").toLowerCase() : "";
+      const limitIndex = args.indexOf("--limit");
+      const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : undefined;
+      const filtered =
+        search.length > 0
+          ? labels.filter((label) => String(label).toLowerCase().includes(search))
+          : [...labels];
+      const limited =
+        limit !== undefined && Number.isFinite(limit) ? filtered.slice(0, limit) : filtered;
+      process.stdout.write(JSON.stringify(limited));
+    }
+  } else if (args[1] === "create") {
+    const createMode = process.env.FAKE_AVEN_LABEL_CREATE_MODE ?? "success";
+    if (createMode === "fail") {
+      process.stderr.write("error label-create-failed\n");
+      process.exit(3);
+    }
+    if (createMode === "timeout") {
+      setTimeout(() => {}, 60_000);
+    } else if (createMode === "bad-shape") {
+      process.stdout.write("label created");
+    } else {
+      const name = args[2] ?? "";
+      const normalized =
+        process.env.FAKE_AVEN_LABEL_CREATED ??
+        name.trim().toLowerCase().replace(/\s+/g, "-");
+      process.stdout.write(`created-label ${normalized}\n`);
+    }
+  } else {
+    process.stderr.write("error unknown-label-command\n");
+    process.exit(1);
+  }
 } else if (args[0] === "show") {
   const showMode = process.env.FAKE_AVEN_SHOW_MODE ?? "success";
   if (showMode === "fail") {

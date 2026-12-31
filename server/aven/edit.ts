@@ -15,6 +15,15 @@ function fail(code: AvenError["code"], message: string): EditIssueResult {
   return { ok: false, error: new AvenError({ code, message }) };
 }
 
+function cleanLabels(labels: readonly string[] | undefined) {
+  if (labels === undefined) return undefined;
+  const cleaned = labels.flatMap((label) => {
+    const trimmed = label.trim();
+    return trimmed.length > 0 ? [trimmed] : [];
+  });
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
 function classifyEditError(error: AvenError, ref: string): AvenError {
   const refError = classifyCliError(error, ref);
   if (refError !== error) return refError;
@@ -28,7 +37,7 @@ function classifyEditError(error: AvenError, ref: string): AvenError {
       exitCode: error.exitCode,
     });
   }
-  if (/error (?:invalid-status|invalid-priority|invalid-task-update)\b/.test(stderr)) {
+  if (/error (?:invalid-status|invalid-priority|invalid-task-update|invalid-label)\b/.test(stderr)) {
     return new AvenError({
       code: "invalid-input",
       message: "Aven rejected the task update.",
@@ -72,11 +81,15 @@ export async function editIssue(
 ): Promise<EditIssueResult> {
   const ref = refInput.trim();
   if (ref.length === 0) return fail("invalid-ref", "A task ref is required.");
+  const labelsAdd = cleanLabels(patch.labelsAdd);
+  const labelsRemove = cleanLabels(patch.labelsRemove);
   const applied: AvenIssuePatch = {
     ...(patch.status !== undefined && { status: patch.status }),
     ...(patch.priority !== undefined && { priority: patch.priority }),
+    ...(labelsAdd !== undefined && { labelsAdd }),
+    ...(labelsRemove !== undefined && { labelsRemove }),
   };
-  if (applied.status === undefined && applied.priority === undefined) {
+  if (Object.keys(applied).length === 0) {
     return fail("invalid-input", "No editable fields were provided.");
   }
 
@@ -84,6 +97,8 @@ export async function editIssue(
   const args = ["edit", ref];
   if (applied.status !== undefined) args.push("--status", applied.status);
   if (applied.priority !== undefined) args.push("--priority", applied.priority);
+  for (const label of applied.labelsAdd ?? []) args.push("--label", label);
+  for (const label of applied.labelsRemove ?? []) args.push("--remove-label", label);
   if (workspace) args.push("--workspace", workspace);
 
   const run = await runAven(args, {
