@@ -69,12 +69,16 @@ describe("Aven demo", () => {
     const detailHeader = source("client/detail/detail-header.tsx");
     const launchDialog = source("client/launch/start-agent-dialog.tsx");
     const queue = source("shared/queue.ts");
+    const priority = source("shared/priority.ts");
 
     for (const label of ["Upcoming", "Overdue", "Blocked", "Epics", "Done", "Conflicts", "By queue", "Queue order"]) {
       assert.ok(views.includes(label), `shared views are missing label: ${label}`);
     }
     for (const label of ["Needs action", "Available", "Focus", "Medium priority", "Triage", "Blocked", "Later"]) {
       assert.ok(queue.includes(label), `queue bands are missing label: ${label}`);
+    }
+    for (const label of ["None", "Low", "Medium", "High", "Urgent"]) {
+      assert.ok(priority.includes(`label: "${label}"`), `priority picker is missing label: ${label}`);
     }
     assert.ok(toolbar.includes("ChevronDown"), "toolbar controls use chevron icons");
     const filter = source("shared/filter.ts");
@@ -134,6 +138,32 @@ describe("Aven demo", () => {
     assert.ok(open.includes('<span class="menu-item-count">API-83</span>'), "Copy ref shows the ref hint");
   });
 
+  it("renders the tappable priority glyph and opens the priority picker", () => {
+    const detail = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      nowSeconds,
+    });
+    const picker = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      priorityPicker: true,
+      nowSeconds,
+    });
+    assert.ok(detail.includes('aria-label="Priority: High"'), "detail shows the priority button");
+    assert.ok(detail.includes("detail-priority-button"), "priority glyph is a tappable button");
+    assert.ok(!detail.includes("priority-popover"), "closed priority button has no picker");
+    assert.ok(picker.includes("priority-popover"), "open priority picker renders");
+    assert.ok(picker.includes('aria-label="Priority: High" aria-expanded="true"'), "open button is expanded");
+    for (const label of ["None", "Low", "Medium", "High", "Urgent"]) {
+      assert.ok(picker.includes(`aria-label="${label}"`), `priority picker is missing row: ${label}`);
+    }
+    assert.ok(
+      picker.includes('class="priority-option" role="menuitem" aria-label="High" aria-checked="true"'),
+      "current priority is selected",
+    );
+  });
+
   it("renders the status pill and opens the status picker", () => {
     const detail = renderScreen(fixture, {
       selectedRef: "API-83",
@@ -171,6 +201,8 @@ describe("Aven demo", () => {
       "detail-menu",
       "status-picker",
       "status-saved",
+      "priority-picker",
+      "priority-saved",
       "start-agent",
     ]) {
       assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);

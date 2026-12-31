@@ -3,16 +3,24 @@ import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
 import { copyText, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
-import { avenEdit, avenIssue, type AvenIssue } from "../../shared/contract";
-import { statusLabel } from "../../shared/status";
-import type { Task, TaskStatus } from "../../shared/types";
+import { avenIssue, type AvenIssue } from "../../shared/contract";
+import type { Task, TaskPriority, TaskStatus } from "../../shared/types";
 import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
+import { useIssueEdit } from "./use-issue-edit";
 import { listenForEscape, trackPointerOnDocument } from "./web";
+
+type PickerKind = "status" | "priority";
+
+function pickerScrimLabel(picker: PickerKind | null) {
+  if (picker === "status") return "Close status picker";
+  if (picker === "priority") return "Close priority picker";
+  return "Close actions menu";
+}
 
 const DEFAULT_DETAIL_WIDTH = 480;
 const MIN_DETAIL_WIDTH = 320;
@@ -73,7 +81,6 @@ export function AvenDetailPanel({
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchIssue = useRpc(avenIssue);
-  const saveIssue = useRpc(avenEdit);
   const toast = useToast();
 
   const [issue, setIssue] = useState<AvenIssue | null>(initialIssue);
@@ -84,21 +91,15 @@ export function AvenDetailPanel({
   const [resizing, setResizing] = useState(false);
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [statusOpen, setStatusOpen] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<TaskStatus | null>(null);
-  const [statusError, setStatusError] = useState<{ target: TaskStatus; message: string } | null>(
-    null,
-  );
+  const [pickerOpen, setPickerOpen] = useState<PickerKind | null>(null);
 
   const issueRef = useRef<AvenIssue | null>(initialIssue);
   const previewRef = useRef<AttachmentPreview | null>(preview);
   previewRef.current = preview;
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;
-  const statusOpenRef = useRef(statusOpen);
-  statusOpenRef.current = statusOpen;
-  const pendingStatusRef = useRef<TaskStatus | null>(null);
-  const mountedRef = useRef(true);
+  const pickerOpenRef = useRef(pickerOpen);
+  pickerOpenRef.current = pickerOpen;
   const requestRef = useRef(0);
   const onIssueLoadedRef = useRef(onIssueLoaded);
   onIssueLoadedRef.current = onIssueLoaded;
@@ -145,18 +146,11 @@ export function AvenDetailPanel({
     setPreview(null);
   }, [issue, preview]);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
   useEffect(
     () =>
       listenForEscape(() => {
-        if (statusOpenRef.current) {
-          setStatusOpen(false);
+        if (pickerOpenRef.current !== null) {
+          setPickerOpen(null);
           return;
         }
         if (menuOpenRef.current) {
@@ -180,63 +174,59 @@ export function AvenDetailPanel({
     );
   }, [task.ref, toast]);
 
-  const changeStatus = useCallback(
-    async (target: TaskStatus) => {
-      const currentIssue = issueRef.current;
-      if (currentIssue === null || pendingStatusRef.current !== null) return;
-      setStatusOpen(false);
-      if (error !== null || loading || refreshing) return;
-      if (target === currentIssue.status) return;
-      pendingStatusRef.current = target;
-      setPendingStatus(target);
-      setStatusError(null);
-      onWritingChangeRef.current?.(true);
-      const input = workspace
-        ? { ref: currentIssue.ref, workspace, patch: { status: target } }
-        : { ref: currentIssue.ref, patch: { status: target } };
-      try {
-        const result = await saveIssue(input);
-        if (!mountedRef.current) return;
-        const refreshed = result.issue ?? { ...currentIssue, status: target };
-        issueRef.current = refreshed;
-        setIssue(refreshed);
-        onIssueLoadedRef.current(refreshed);
-        pendingStatusRef.current = null;
-        setPendingStatus(null);
-        toast.show(`Moved to ${statusLabel(target)}`, { variant: "success" });
-        onIssueChangedRef.current?.(refreshed);
-      } catch (reason) {
-        if (!mountedRef.current) return;
-        pendingStatusRef.current = null;
-        setPendingStatus(null);
-        setStatusError({
-          target,
-          message: avenErrorText(reason instanceof Error ? reason : String(reason)),
-        });
-      } finally {
-        onWritingChangeRef.current?.(false);
-      }
+  const edit = useIssueEdit({
+    issue,
+    issueRef,
+    task,
+    workspace,
+    blocked: error !== null || loading || refreshing,
+    onSavingChange: (saving) => onWritingChangeRef.current?.(saving),
+    onSaved: (next) => {
+      issueRef.current = next;
+      setIssue(next);
+      onIssueLoadedRef.current(next);
     },
-    [error, loading, refreshing, saveIssue, toast, workspace],
-  );
+    onChanged: (next) => onIssueChangedRef.current?.(next),
+  });
 
   const selectStatus = useCallback(
     (target: TaskStatus) => {
-      setStatusOpen(false);
-      void changeStatus(target);
+      setPickerOpen(null);
+      edit.changeStatus(target);
     },
-    [changeStatus],
+    [edit.changeStatus],
+  );
+
+  const selectPriority = useCallback(
+    (target: TaskPriority) => {
+      setPickerOpen(null);
+      edit.changePriority(target);
+    },
+    [edit.changePriority],
   );
 
   const openMenu = useCallback((open: boolean) => {
-    if (open) setStatusOpen(false);
+    if (open) setPickerOpen(null);
     setMenuOpen(open);
   }, []);
 
-  const openStatus = useCallback((open: boolean) => {
+  const openPicker = useCallback((kind: PickerKind, open: boolean) => {
     if (open) setMenuOpen(false);
-    setStatusOpen(open);
+    setPickerOpen((current) => {
+      if (open) return kind;
+      return current === kind ? null : current;
+    });
   }, []);
+
+  const openStatus = useCallback(
+    (open: boolean) => openPicker("status", open),
+    [openPicker],
+  );
+
+  const openPriority = useCallback(
+    (open: boolean) => openPicker("priority", open),
+    [openPicker],
+  );
 
   const openLink = useCallback((url: string) => {
     void openExternalUrl(url);
@@ -317,9 +307,7 @@ export function AvenDetailPanel({
   );
 
   const panelWidth = compact ? null : panelWidthFor(localFraction, containerWidth);
-  const busy = loading || refreshing || pendingStatus !== null;
-  const statusDisabled = issue === null || busy || error !== null;
-  const displayedStatus = pendingStatus ?? issue?.status ?? task.status;
+  const busy = loading || refreshing || edit.saving;
 
   return (
     <>
@@ -339,13 +327,13 @@ export function AvenDetailPanel({
           panelWidth === null ? null : { width: panelWidth },
         ]}
       >
-        {!compact && (menuOpen || statusOpen) ? (
+        {!compact && (menuOpen || pickerOpen !== null) ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={statusOpen ? "Close status picker" : "Close actions menu"}
+            accessibilityLabel={pickerScrimLabel(pickerOpen)}
             onPress={() => {
               setMenuOpen(false);
-              setStatusOpen(false);
+              setPickerOpen(null);
             }}
             style={styles.detailMenuScrim}
           />
@@ -367,11 +355,16 @@ export function AvenDetailPanel({
           theme={theme}
           compact={compact}
           refText={issue?.ref ?? task.ref}
-          priority={issue?.priority ?? task.priority}
-          status={displayedStatus}
-          statusSaving={pendingStatus !== null}
-          statusDisabled={statusDisabled}
-          statusOpen={statusOpen}
+          priority={edit.displayedPriority}
+          prioritySaving={edit.pendingField === "priority"}
+          priorityDisabled={edit.disabled}
+          priorityOpen={pickerOpen === "priority"}
+          onPriorityOpenChange={openPriority}
+          onSelectPriority={selectPriority}
+          status={edit.displayedStatus}
+          statusSaving={edit.pendingField === "status"}
+          statusDisabled={edit.disabled}
+          statusOpen={pickerOpen === "status"}
           onStatusOpenChange={openStatus}
           onSelectStatus={selectStatus}
           busy={busy}
@@ -382,33 +375,32 @@ export function AvenDetailPanel({
           onClose={onClose}
           onCopyRef={copyRef}
         />
-        {statusError === null ? null : (
-          <View accessibilityRole="alert" style={styles.statusErrorBar}>
-            <Text style={styles.statusErrorText}>
-              Couldn't move to {statusLabel(statusError.target)}: {statusError.message}
+        {edit.error === null ? null : (
+          <View accessibilityRole="alert" style={styles.editErrorBar}>
+            <Text style={styles.editErrorText}>
+              {edit.error.summary}: {edit.error.message}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retry status change"
-              disabled={pendingStatus !== null}
+              accessibilityLabel={edit.error.retryLabel}
+              disabled={edit.saving}
               onPress={() => {
-                const target = statusError.target;
-                setStatusError(null);
-                void changeStatus(target);
+                setPickerOpen(null);
+                edit.retry();
               }}
               style={({ pressed }) => [
-                styles.statusErrorAction,
-                pressed && styles.statusErrorActionPressed,
+                styles.editErrorAction,
+                pressed && styles.editErrorActionPressed,
               ]}
             >
-              <Text style={styles.statusErrorActionText}>Retry</Text>
+              <Text style={styles.editErrorActionText}>Retry</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Dismiss status error"
+              accessibilityLabel={edit.error.dismissLabel}
               hitSlop={6}
-              onPress={() => setStatusError(null)}
-              style={({ pressed }) => [pressed && styles.statusErrorActionPressed]}
+              onPress={edit.dismissError}
+              style={({ pressed }) => [pressed && styles.editErrorActionPressed]}
             >
               <Icon name="X" size={12} color={tokens.bad} />
             </Pressable>

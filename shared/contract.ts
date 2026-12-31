@@ -247,6 +247,7 @@ export const avenIssue = defineRpc({
 export const avenIssuePatchSchema = z
   .object({
     status: z.enum(TASK_STATUSES).optional(),
+    priority: z.enum(TASK_PRIORITIES).optional(),
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     message: "patch must include at least one field",

@@ -3,7 +3,8 @@ import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { TaskPriority, TaskStatus } from "../../shared/types";
-import { PriorityGlyph } from "../list/glyphs";
+import { DetailPicker } from "./picker";
+import { PriorityButton, PriorityPickerRows } from "./priority-picker";
 import { StatusPickerRows, StatusPill } from "./status-picker";
 import { createAvenStyles, FLAT_ICON_HIT_SLOP } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
@@ -101,6 +102,11 @@ export function DetailHeader({
   compact,
   refText,
   priority,
+  prioritySaving,
+  priorityDisabled,
+  priorityOpen,
+  onPriorityOpenChange,
+  onSelectPriority,
   status,
   statusSaving,
   statusDisabled,
@@ -119,6 +125,11 @@ export function DetailHeader({
   readonly compact: boolean;
   readonly refText: string;
   readonly priority: TaskPriority;
+  readonly prioritySaving: boolean;
+  readonly priorityDisabled: boolean;
+  readonly priorityOpen: boolean;
+  onPriorityOpenChange(open: boolean): void;
+  onSelectPriority(priority: TaskPriority): void;
   readonly status: TaskStatus;
   readonly statusSaving: boolean;
   readonly statusDisabled: boolean;
@@ -168,28 +179,56 @@ export function DetailHeader({
         ) : null}
         <Text style={styles.detailRefText}>{refText}</Text>
         <View style={styles.detailHeaderSpacer} />
-        <PriorityGlyph priority={priority} tokens={tokens} />
-        <View style={styles.statusWrap}>
-          <StatusPill
+        <DetailPicker
+          theme={theme}
+          compact={compact}
+          title="Priority"
+          open={priorityOpen}
+          onOpenChange={onPriorityOpenChange}
+          trigger={(expanded) => (
+            <PriorityButton
+              theme={theme}
+              compact={compact}
+              priority={priority}
+              saving={prioritySaving}
+              disabled={priorityDisabled}
+              expanded={expanded}
+              onPress={() => onPriorityOpenChange(!expanded)}
+            />
+          )}
+        >
+          <PriorityPickerRows
             theme={theme}
             compact={compact}
-            status={status}
-            saving={statusSaving}
-            disabled={statusDisabled}
-            expanded={statusOpen}
-            onPress={() => onStatusOpenChange(!statusOpen)}
+            current={priority}
+            onSelect={onSelectPriority}
           />
-          {!compact && statusOpen ? (
-            <View style={styles.statusPopover}>
-              <StatusPickerRows
-                theme={theme}
-                compact={compact}
-                current={status}
-                onSelect={onSelectStatus}
-              />
-            </View>
-          ) : null}
-        </View>
+        </DetailPicker>
+        <DetailPicker
+          theme={theme}
+          compact={compact}
+          title="Status"
+          open={statusOpen}
+          onOpenChange={onStatusOpenChange}
+          trigger={(expanded) => (
+            <StatusPill
+              theme={theme}
+              compact={compact}
+              status={status}
+              saving={statusSaving}
+              disabled={statusDisabled}
+              expanded={expanded}
+              onPress={() => onStatusOpenChange(!expanded)}
+            />
+          )}
+        >
+          <StatusPickerRows
+            theme={theme}
+            compact={compact}
+            current={status}
+            onSelect={onSelectStatus}
+          />
+        </DetailPicker>
         <View style={styles.detailMoreWrap}>
           <Pressable
             accessibilityRole="button"
@@ -225,23 +264,11 @@ export function DetailHeader({
         ) : null}
       </View>
       {compact ? (
-        <>
-          <Modal title="More actions" open={menuOpen} onOpenChange={onMenuOpenChange}>
-            <Modal.Content contentContainerStyle={styles.modalSheetContent}>
-              {menuItems}
-            </Modal.Content>
-          </Modal>
-          <Modal title="Status" open={statusOpen} onOpenChange={onStatusOpenChange}>
-            <Modal.Content contentContainerStyle={styles.modalSheetContent}>
-              <StatusPickerRows
-                theme={theme}
-                compact={compact}
-                current={status}
-                onSelect={onSelectStatus}
-              />
-            </Modal.Content>
-          </Modal>
-        </>
+        <Modal title="More actions" open={menuOpen} onOpenChange={onMenuOpenChange}>
+          <Modal.Content contentContainerStyle={styles.modalSheetContent}>
+            {menuItems}
+          </Modal.Content>
+        </Modal>
       ) : null}
     </>
   );
