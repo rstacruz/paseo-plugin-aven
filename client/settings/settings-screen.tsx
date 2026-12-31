@@ -6,7 +6,6 @@ import {
   SettingsAction,
   SettingsCard,
   SettingsRow,
-  SettingsSection,
   SettingsSelect,
   TextInput,
 } from "@getpaseo/plugin/client/ui";
@@ -27,6 +26,7 @@ import {
 import { DEFAULT_CLOSED_DAYS } from "../../shared/types";
 import { createSettingsStyles } from "../theme/styles";
 import { PromptEditor } from "./prompt-editor";
+import { AvenSettingsSection } from "./section";
 
 type ReadyDisplay = Extract<SettingsState<typeof displaySettingsSchema>, { status: "ready" }>;
 type ReadyPrompts = Extract<SettingsState<typeof promptsSettingsSchema>, { status: "ready" }>;
@@ -301,7 +301,9 @@ function AvenSettingsContent({
           </View>
         ) : null}
 
-        <SettingsSection
+        <AvenSettingsSection
+          theme={theme}
+          compact={compact}
           title="Workspace and snapshot"
           info="The Aven workspace and how many closed days snapshots include."
         >
@@ -393,9 +395,11 @@ function AvenSettingsContent({
               </View>
             </SettingsRow>
           </SettingsCard>
-        </SettingsSection>
+        </AvenSettingsSection>
 
-        <SettingsSection
+        <AvenSettingsSection
+          theme={theme}
+          compact={compact}
           title="Start agent defaults"
           info="Project preselected when an Aven task has no matching Paseo project path."
         >
@@ -418,11 +422,13 @@ function AvenSettingsContent({
               />
             )}
           </SettingsCard>
-        </SettingsSection>
+        </AvenSettingsSection>
 
         <PromptEditor theme={theme} compact={compact} prompts={prompts} />
 
-        <SettingsSection
+        <AvenSettingsSection
+          theme={theme}
+          compact={compact}
           title="Project mapping"
           info="How Aven project paths are matched to Paseo projects."
         >
@@ -491,7 +497,7 @@ function AvenSettingsContent({
               ) : null}
             </View>
           </SettingsCard>
-        </SettingsSection>
+        </AvenSettingsSection>
       </View>
     </ScrollView>
   );
