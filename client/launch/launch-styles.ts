@@ -12,30 +12,6 @@ export function createLaunchStyles(theme: PluginTheme, compact: boolean) {
     elevation: 10,
   };
   return {
-    startButton: {
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      gap: 6,
-      backgroundColor: t.fill,
-      borderWidth: 1,
-      borderColor: t.fillTop,
-      borderRadius: 7,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      minHeight: 28,
-    },
-    startButtonPressed: {
-      backgroundColor: t.fillH,
-    },
-    startButtonDisabled: {
-      opacity: 0.5,
-    },
-    startButtonText: {
-      color: t.onFill,
-      fontSize: 11.5,
-      lineHeight: 15,
-      fontWeight: "600" as const,
-    },
     body: {
       paddingHorizontal: compact ? 14 : 16,
       paddingTop: 10,
