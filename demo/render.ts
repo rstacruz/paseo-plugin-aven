@@ -18,6 +18,7 @@ import type { AvenIssue, AvenIssueAttachment, AvenSnapshot } from "../shared/con
 import { projectFilterSummary, projectTaskCounts } from "../shared/filter";
 import { defaultTaskPrompt } from "../shared/launch";
 import {
+  TASK_PRIORITIES,
   TASK_STATUSES,
   type AttachmentMetadata,
   type IssueDependencyItem,
@@ -26,6 +27,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "../shared/types";
+import { PRIORITY_META } from "../shared/priority";
 import { STATUS_META } from "../shared/status";
 import {
   GROUP_DEFS,
@@ -479,15 +481,15 @@ function icon(name: IconName, size: number, strokeWidth = 2) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
+function priorityColor(priority: TaskPriority) {
+  if (priority === "urgent") return tokens.prUrgent;
+  if (priority === "high") return tokens.prHigh;
+  if (priority === "medium") return tokens.muted;
+  return tokens.faint;
+}
+
 function priorityGlyph(priority: TaskPriority) {
-  const color =
-    priority === "urgent"
-      ? tokens.prUrgent
-      : priority === "high"
-        ? tokens.prHigh
-        : priority === "medium"
-          ? tokens.muted
-          : tokens.faint;
+  const color = priorityColor(priority);
   if (priority === "urgent") {
     return `<span class="glyph-slot" aria-label="urgent"><span class="pg-urgent"><i></i><i></i></span></span>`;
   }
@@ -502,6 +504,11 @@ function priorityGlyph(priority: TaskPriority) {
     )
     .join("");
   return `<span class="glyph-slot" aria-label="${priority}"><span class="pg-bars">${bars}</span></span>`;
+}
+
+function priorityButton(priority: TaskPriority, expanded = false) {
+  const label = PRIORITY_META[priority].label;
+  return `<span class="detail-icon-button detail-priority-button" role="button" aria-label="Priority: ${esc(label)}" aria-expanded="${expanded}">${priorityGlyph(priority)}</span>`;
 }
 
 function statusColor(status: TaskStatus) {
@@ -528,18 +535,60 @@ function statusPill(status: TaskStatus) {
   return `<span class="status-pill" role="button" aria-label="Status: ${esc(meta.label)}" style="background:${withAlpha(color, 0.14)};border-color:${withAlpha(color, 0.36)}">${statusGlyph(status)}<span class="status-pill-text">${esc(meta.label)}</span><span class="status-pill-chev" style="color:${color}">${icon("chevronDown", 13)}</span></span>`;
 }
 
+function pickerOptionHtml({
+  kind,
+  label,
+  hint,
+  glyph,
+  color,
+  selected,
+}: {
+  readonly kind: "status" | "priority";
+  readonly label: string;
+  readonly hint: string;
+  readonly glyph: string;
+  readonly color: string;
+  readonly selected: boolean;
+}) {
+  const tint = selected ? ` style="background:${withAlpha(color, 0.12)}"` : "";
+  const check = selected
+    ? `<span class="${kind}-option-check" style="color:${color}">${icon("check", 14)}</span>`
+    : "";
+  return `<div class="${kind}-option" role="menuitem" aria-label="${esc(label)}" aria-checked="${selected}"${tint}>${glyph}<span class="${kind}-option-text"><span class="${kind}-option-label">${esc(label)}</span><span class="${kind}-option-hint">${esc(hint)}</span></span>${check}</div>`;
+}
+
+function pickerPopoverHtml(kind: "status" | "priority", label: string, options: string[]) {
+  return `<div class="${kind}-popover" role="menu" aria-label="${esc(label)}">${options.join("")}</div>`;
+}
+
 function statusPickerHtml(current: TaskStatus) {
   const options = TASK_STATUSES.map((status) => {
     const meta = STATUS_META[status];
-    const color = statusColor(status);
-    const selected = status === current;
-    const tint = selected ? ` style="background:${withAlpha(color, 0.12)}"` : "";
-    const check = selected
-      ? `<span class="status-option-check" style="color:${color}">${icon("check", 14)}</span>`
-      : "";
-    return `<div class="status-option" role="menuitem" aria-label="${esc(meta.label)}" aria-checked="${selected}"${tint}>${statusGlyph(status)}<span class="status-option-text"><span class="status-option-label">${esc(meta.label)}</span><span class="status-option-hint">${esc(meta.hint)}</span></span>${check}</div>`;
-  }).join("");
-  return `<div class="status-popover" role="menu" aria-label="Status">${options}</div>`;
+    return pickerOptionHtml({
+      kind: "status",
+      label: meta.label,
+      hint: meta.hint,
+      glyph: statusGlyph(status),
+      color: statusColor(status),
+      selected: status === current,
+    });
+  });
+  return pickerPopoverHtml("status", "Status", options);
+}
+
+function priorityPickerHtml(current: TaskPriority) {
+  const options = TASK_PRIORITIES.map((priority) => {
+    const meta = PRIORITY_META[priority];
+    return pickerOptionHtml({
+      kind: "priority",
+      label: meta.label,
+      hint: meta.hint,
+      glyph: priorityGlyph(priority),
+      color: priorityColor(priority),
+      selected: priority === current,
+    });
+  });
+  return pickerPopoverHtml("priority", "Priority", options);
 }
 
 function renderChips(
@@ -878,6 +927,7 @@ function renderDetailPanel(
   nowSeconds: number,
   detailMenu = false,
   statusPicker = false,
+  priorityPicker = false,
 ) {
   const epic = issue.epicParent;
   const project = task.project || task.projectKey;
@@ -1059,7 +1109,10 @@ function renderDetailPanel(
       <div class="detail-header">
         <span class="detail-ref-text">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
-        ${priorityGlyph(issue.priority)}
+        <div class="detail-priority-wrap">
+          ${priorityButton(issue.priority, priorityPicker)}
+          ${priorityPicker ? priorityPickerHtml(issue.priority) : ""}
+        </div>
         <div class="detail-status-wrap">
           ${statusPill(issue.status)}
           ${statusPicker ? statusPickerHtml(issue.status) : ""}
@@ -1167,6 +1220,7 @@ export interface ScreenSpec {
   readonly launchRef?: string | null;
   readonly detailMenu?: boolean;
   readonly statusPicker?: boolean;
+  readonly priorityPicker?: boolean;
   readonly collapsed?: readonly string[];
   readonly nowSeconds?: number;
   readonly className?: string;
@@ -1244,6 +1298,7 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
           nowSeconds,
           spec.detailMenu ?? false,
           spec.statusPicker ?? false,
+          spec.priorityPicker ?? false,
         );
 
   const launchTask =
@@ -1437,18 +1492,20 @@ function screenCss() {
   .detail-icon-button { width: 32px; height: 32px; border: 0; border-radius: 0; background: transparent; display: grid; place-items: center; color: var(--body); flex-shrink: 0; }
   .detail-icon-button:active { opacity: 0.65; }
   .detail-more-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .detail-priority-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .detail-priority-button .glyph-slot { margin-top: 0; }
   .detail-status-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
   .status-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid; flex-shrink: 0; }
   .status-pill .glyph-slot { margin-top: 0; }
   .status-pill-text { color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; }
   .status-pill-chev { display: grid; place-items: center; }
-  .status-popover { position: absolute; top: 38px; right: 0; width: 264px; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
-  .status-option { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 7px; min-height: 44px; }
-  .status-option .glyph-slot { margin-top: 0; }
-  .status-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .status-option-label { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; }
-  .status-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
-  .status-option-check { margin-left: 4px; display: grid; place-items: center; }
+  .status-popover, .priority-popover { position: absolute; top: 38px; right: 0; width: 264px; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .status-option, .priority-option { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 7px; min-height: 44px; }
+  .status-option .glyph-slot, .priority-option .glyph-slot { margin-top: 0; }
+  .status-option-text, .priority-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .status-option-label, .priority-option-label { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; }
+  .status-option-hint, .priority-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
+  .status-option-check, .priority-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
@@ -1708,6 +1765,41 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
           sort: "queue",
           selectedRef: "API-83",
           issue: { ...issueFixture, status: "active", notes: [], related: [] },
+          className: "catalogue",
+        },
+      ),
+    },
+    {
+      id: "priority-picker",
+      headline: "Set priority in one tap",
+      sub: "The flat priority icon opens a picker with each level; the current priority is tinted and checked.",
+      screen: renderScreen(fx, {
+        view: "ready",
+        group: "queue",
+        sort: "queue",
+        selectedRef: "API-83",
+        issue: { ...issueFixture, notes: [], related: [] },
+        priorityPicker: true,
+        className: "catalogue",
+      }),
+    },
+    {
+      id: "priority-saved",
+      headline: "Priority saved in place",
+      sub: "The glyph switches immediately; the issue and list update once the write lands.",
+      screen: renderScreen(
+        {
+          ...fx,
+          tasks: fx.tasks.map((task) =>
+            task.ref === "API-83" ? { ...task, priority: "urgent" } : task,
+          ),
+        },
+        {
+          view: "ready",
+          group: "queue",
+          sort: "queue",
+          selectedRef: "API-83",
+          issue: { ...issueFixture, priority: "urgent", notes: [], related: [] },
           className: "catalogue",
         },
       ),

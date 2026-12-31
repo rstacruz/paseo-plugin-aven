@@ -12,7 +12,7 @@ const PRIORITY_FILLED: Record<TaskPriority, number> = {
   none: 0,
 };
 
-function priorityColor(priority: TaskPriority, tokens: AvenTokens) {
+export function priorityColor(priority: TaskPriority, tokens: AvenTokens) {
   switch (priority) {
     case "urgent":
       return tokens.prUrgent;

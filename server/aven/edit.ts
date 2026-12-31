@@ -64,7 +64,7 @@ export interface EditIssueOptions extends Omit<RunAvenOptions, "label"> {
   readonly label?: string;
 }
 
-/** Runs `aven edit <ref> --status <status>` and returns the refreshed issue. */
+/** Runs `aven edit` and returns the refreshed issue */
 export async function editIssue(
   refInput: string,
   patch: AvenIssuePatch,
@@ -72,12 +72,18 @@ export async function editIssue(
 ): Promise<EditIssueResult> {
   const ref = refInput.trim();
   if (ref.length === 0) return fail("invalid-ref", "A task ref is required.");
-  if (patch.status === undefined) {
+  const applied: AvenIssuePatch = {
+    ...(patch.status !== undefined && { status: patch.status }),
+    ...(patch.priority !== undefined && { priority: patch.priority }),
+  };
+  if (applied.status === undefined && applied.priority === undefined) {
     return fail("invalid-input", "No editable fields were provided.");
   }
 
   const workspace = options.workspace?.trim() || undefined;
-  const args = ["edit", ref, "--status", patch.status];
+  const args = ["edit", ref];
+  if (applied.status !== undefined) args.push("--status", applied.status);
+  if (applied.priority !== undefined) args.push("--priority", applied.priority);
   if (workspace) args.push("--workspace", workspace);
 
   const run = await runAven(args, {
@@ -99,6 +105,6 @@ export async function editIssue(
   return {
     ok: true,
     issue: refreshed.ok ? refreshed.issue : null,
-    applied: { status: patch.status },
+    applied,
   };
 }
