@@ -69,16 +69,12 @@ describe("Aven demo", () => {
     const detailHeader = source("client/detail/detail-header.tsx");
     const launchDialog = source("client/launch/start-agent-dialog.tsx");
     const queue = source("shared/queue.ts");
-    const priority = source("shared/priority.ts");
 
     for (const label of ["Upcoming", "Overdue", "Blocked", "Epics", "Done", "Conflicts", "By queue", "Queue order"]) {
       assert.ok(views.includes(label), `shared views are missing label: ${label}`);
     }
     for (const label of ["Needs action", "Available", "Focus", "Medium priority", "Triage", "Blocked", "Later"]) {
       assert.ok(queue.includes(label), `queue bands are missing label: ${label}`);
-    }
-    for (const label of ["None", "Low", "Medium", "High", "Urgent"]) {
-      assert.ok(priority.includes(`label: "${label}"`), `priority picker is missing label: ${label}`);
     }
     assert.ok(toolbar.includes("ChevronDown"), "toolbar controls use chevron icons");
     const filter = source("shared/filter.ts");

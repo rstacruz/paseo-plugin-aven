@@ -64,7 +64,7 @@ export interface EditIssueOptions extends Omit<RunAvenOptions, "label"> {
   readonly label?: string;
 }
 
-/** Runs `aven edit <ref>` with the requested field flags and returns the refreshed issue. */
+/** Runs `aven edit` and returns the refreshed issue */
 export async function editIssue(
   refInput: string,
   patch: AvenIssuePatch,

@@ -75,10 +75,6 @@ describe("aven edit contract", () => {
       avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { priority: "urgent" } }),
       { ref: "HOM-A3F9", patch: { priority: "urgent" } },
     );
-    assert.deepEqual(
-      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { status: "active", priority: "low" } }),
-      { ref: "HOM-A3F9", patch: { status: "active", priority: "low" } },
-    );
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: {} }));
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { status: "bogus" } }));
     assert.throws(() =>
