@@ -8,7 +8,7 @@ import type { Task } from "../../shared/types";
 import { formatAge } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens, projectColor } from "../theme/tokens";
-import { DetailEpicPill, DetailTaskRow } from "./detail-rows";
+import { DetailTaskRow } from "./detail-rows";
 import { formatDateLabel, partitionMetadata } from "./format";
 import { MarkdownBody } from "./markdown";
 
@@ -56,10 +56,10 @@ export function DetailBody({
     issue !== null
       ? issue.epicParent === null
         ? null
-        : { ref: issue.epicParent.ref, title: issue.epicParent.title, tags: issue.epicParent.tags }
+        : { ref: issue.epicParent.ref, title: issue.epicParent.title }
       : epicTask === null
         ? null
-        : { ref: epicTask.ref, title: epicTask.title, tags: epicTask.tags };
+        : { ref: epicTask.ref, title: epicTask.title };
   const title = issue?.title ?? task.title;
   const tags = issue?.tags ?? task.tags;
   const labels = issue?.labels ?? task.labels;
@@ -361,30 +361,45 @@ export function DetailBody({
   return (
     <>
       <View style={styles.detailTop}>
-        {epic === null ? null : (
-          <DetailEpicPill
-            theme={theme}
-            compact={compact}
-            title={epic.title}
-            tags={epic.tags}
-            onPress={canOpenTask(epic.ref) ? () => onOpenTask(epic.ref) : undefined}
+        <View style={styles.detailBreadcrumb}>
+          <View
+            style={[
+              styles.detailBreadcrumbDot,
+              { backgroundColor: projectColor(task.projectKey, tokens.dark) },
+            ]}
           />
-        )}
+          <Text style={styles.detailBreadcrumbProject} numberOfLines={1}>
+            {project}
+          </Text>
+          <Text style={styles.detailBreadcrumbSep}>›</Text>
+          {epic === null ? (
+            <Text style={[styles.detailBreadcrumbEpic, styles.detailBreadcrumbEpicMuted]}>
+              no epic
+            </Text>
+          ) : canOpenTask(epic.ref) ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open epic ${epic.title}`}
+              onPress={() => onOpenTask(epic.ref)}
+              style={({ pressed }) => [
+                styles.detailBreadcrumbEpicPress,
+                pressed && styles.detailBreadcrumbEpicPressed,
+              ]}
+            >
+              <Text style={styles.detailBreadcrumbEpic} numberOfLines={1}>
+                {epic.title}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.detailBreadcrumbEpic} numberOfLines={1}>
+              {epic.title}
+            </Text>
+          )}
+        </View>
         <Text accessibilityRole="header" style={styles.detailTitle}>
           {title}
         </Text>
         <View style={styles.detailChips}>
-          <View style={styles.chip}>
-            <View
-              style={[
-                styles.chipDot,
-                { backgroundColor: projectColor(task.projectKey, tokens.dark) },
-              ]}
-            />
-            <Text style={styles.chipText} numberOfLines={1}>
-              {project}
-            </Text>
-          </View>
           {tags.map((tag) => (
             <View key={`tag-${tag}`} style={styles.chip}>
               <Text style={[styles.chipText, styles.chipTagText]}>{tag}</Text>
@@ -410,11 +425,6 @@ export function DetailBody({
             <Icon name="Copy" size={12} color={tokens.muted} />
             <Text style={styles.detailCopyButtonText}>Copy ref</Text>
           </Pressable>
-          <View style={styles.detailActionsSpacer} />
-          <Text style={styles.detailMetaText} numberOfLines={1}>
-            {project}
-            {epic === null ? " · no epic" : ` · ${epic.ref}`}
-          </Text>
         </View>
       </View>
 

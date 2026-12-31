@@ -1028,6 +1028,48 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     detailTop: {
       gap: 7,
     },
+    detailBreadcrumb: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 5,
+      minWidth: 0,
+    },
+    detailBreadcrumbDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      flexShrink: 0,
+    },
+    detailBreadcrumbProject: {
+      color: t.muted,
+      fontSize: compact ? 11.5 : 12,
+      lineHeight: compact ? 15 : 16,
+      fontWeight: "500" as const,
+      flexShrink: 1,
+    },
+    detailBreadcrumbSep: {
+      color: t.faint,
+      fontSize: compact ? 11.5 : 12,
+      lineHeight: compact ? 15 : 16,
+      flexShrink: 0,
+    },
+    detailBreadcrumbEpic: {
+      color: t.ink,
+      fontSize: compact ? 11.5 : 12,
+      lineHeight: compact ? 15 : 16,
+      fontWeight: "500" as const,
+      flexShrink: 1,
+    },
+    detailBreadcrumbEpicMuted: {
+      color: t.faint,
+    },
+    detailBreadcrumbEpicPress: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    detailBreadcrumbEpicPressed: {
+      opacity: 0.7,
+    },
     detailTitle: {
       color: t.ink,
       fontSize: compact ? 17 : 18,
@@ -1048,10 +1090,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       gap: 7,
       marginTop: 1,
     },
-    detailActionsSpacer: {
-      flex: 1,
-      minWidth: 8,
-    },
     detailCopyButton: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
@@ -1071,11 +1109,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       fontSize: 11.5,
       lineHeight: 15,
       fontWeight: "600" as const,
-    },
-    detailMetaText: {
-      color: t.faint,
-      fontSize: 10.5,
-      lineHeight: 14,
     },
     detailPlaceholder: {
       color: t.faint,
@@ -1298,10 +1331,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       fontSize: 10,
       lineHeight: 13,
       fontWeight: "500" as const,
-    },
-    epicPillButton: {
-      alignSelf: "flex-start" as const,
-      maxWidth: "100%" as const,
     },
     epicPillPressed: {
       opacity: 0.78,
