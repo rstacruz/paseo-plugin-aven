@@ -259,6 +259,10 @@ describe("aven label runner", () => {
         assert.equal(error.code, "exit");
         return true;
       });
+      assert.deepEqual(await handler({ action: "create", name: "Secure" }), {
+        labels: [],
+        created: "secure",
+      });
       delete process.env.FAKE_AVEN_LABEL_LIST_MODE;
       process.env.FAKE_AVEN_LABEL_CREATE_MODE = "fail";
       await assert.rejects(handler({ action: "create", name: "Secure" }), (error) => {

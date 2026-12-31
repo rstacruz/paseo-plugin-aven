@@ -74,7 +74,7 @@ export function contributeServer(server: PluginServerContext) {
     if (!created.ok) throw created.error;
     const listed = await listLabels({ workspace: input.workspace });
     return {
-      labels: listed.ok ? listed.labels : [created.name],
+      labels: listed.ok ? listed.labels : [],
       created: created.name,
     };
   });
