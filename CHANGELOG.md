@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **List toolbar**: taller tab row with more clearance between the top-right dropdowns and the divider.
+- **Settings screen**: improved layout padding and section rhythm; pill-shaped action buttons, consistent 32px input and button heights, a ghost Reset to default action with an icon, and project mapping help hidden behind Show help by default.
+
 ## 0.1.0
 
 First npm release as `@rstacruz/paseo-aven`.
