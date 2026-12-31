@@ -6,53 +6,6 @@ import { PriorityGlyph, StatusGlyph } from "../list/glyphs";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
 
-export function DetailEpicPill({
-  theme,
-  compact,
-  title,
-  tags,
-  onPress,
-}: {
-  readonly theme: PluginTheme;
-  readonly compact: boolean;
-  readonly title: string;
-  readonly tags: readonly string[];
-  onPress?: () => void;
-}) {
-  const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
-  const content = (
-    <>
-      <View style={styles.epicPillTag}>
-        <Text style={styles.epicPillTagText}>{tags[0] ?? "EPIC"}</Text>
-      </View>
-      <View style={styles.epicPillTitle}>
-        <Text style={styles.epicPillTitleText} numberOfLines={1}>
-          {title}
-        </Text>
-      </View>
-    </>
-  );
-  if (onPress === undefined) {
-    return (
-      <View style={[styles.epicPill, styles.epicPillButton]}>{content}</View>
-    );
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Open epic ${title}`}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.epicPill,
-        styles.epicPillButton,
-        pressed && styles.epicPillPressed,
-      ]}
-    >
-      {content}
-    </Pressable>
-  );
-}
-
 export function DetailTaskRow({
   theme,
   compact,
