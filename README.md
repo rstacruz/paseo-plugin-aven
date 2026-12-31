@@ -30,13 +30,13 @@ paseo plugin add git:rstacruz/paseo-plugin-aven
 
 ### Aven's views and queue bands
 
-Ready, Queue, and Inbox tabs show counts that follow search and project filters. Tasks group by Aven's attention order with reason cues like Conflict, Due today, and Blocked.
+Ready, Queue, and Backlog tabs show counts that follow search and project filters. Tasks group by Aven's attention order with reason cues like Conflict, Due today, and Blocked.
 
 ![Aven Ready view with queue bands](assets/screenshot-overview.png)
 
 ### Every Aven view, one click away
 
-**⋯ More** opens Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Backlog, and Conflicts. Group and sort by queue, epic, status, priority, project, due date, or title.
+**⋯ More** opens Upcoming, Overdue, Blocked, Epics, Done, All, Open, Active, Todo, Inbox, and Conflicts. Group and sort by queue, epic, status, priority, project, due date, or title.
 
 ![Aven views menu](assets/screenshot-views.png)
 

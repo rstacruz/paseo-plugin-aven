@@ -13,7 +13,7 @@ export type ViewTask = Task & { deleted?: boolean };
 export const VIEW_IDS = [
   "ready",
   "queue",
-  "inbox",
+  "backlog",
   "upcoming",
   "overdue",
   "blocked",
@@ -23,7 +23,7 @@ export const VIEW_IDS = [
   "open",
   "active",
   "todo",
-  "backlog",
+  "inbox",
   "conflicts",
 ] as const;
 export type ViewId = (typeof VIEW_IDS)[number];
@@ -58,11 +58,11 @@ export const VIEW_DEFS: readonly ViewDef[] = [
     about: "Open tasks available now; Queue bands by default; excludes epics",
   },
   {
-    id: "inbox",
-    label: "Inbox",
+    id: "backlog",
+    label: "Backlog",
     section: "primary",
     more: false,
-    about: "Captured, not yet decided",
+    about: "Non-epic work saved for later",
   },
   {
     id: "upcoming",
@@ -128,11 +128,11 @@ export const VIEW_DEFS: readonly ViewDef[] = [
     about: "Non-epic committed work",
   },
   {
-    id: "backlog",
-    label: "Backlog",
+    id: "inbox",
+    label: "Inbox",
     section: "status",
     more: true,
-    about: "Non-epic work saved for later",
+    about: "Captured, not yet decided",
   },
   {
     id: "conflicts",

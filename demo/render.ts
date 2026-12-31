@@ -1558,7 +1558,7 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     {
       id: "overview",
       headline: "Your Aven task board, inside Paseo",
-      sub: "Ready, Queue, and Inbox views with Aven's queue bands, reason cues, and project filters.",
+      sub: "Ready, Queue, and Backlog views with Aven's queue bands, reason cues, and project filters.",
       screen: renderScreen(fx, { view: "ready", group: "queue", sort: "queue", className: "catalogue" }),
     },
     {

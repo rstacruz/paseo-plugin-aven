@@ -55,10 +55,10 @@ describe("Aven demo", () => {
     const counts = viewCounts(fixture.tasks, { nowSeconds });
     assert.equal(counts.ready, 9);
     assert.equal(counts.queue, 11);
-    assert.equal(counts.inbox, 1);
+    assert.equal(counts.backlog, 1);
     assert.ok(demo.includes('class="tab-count active">9<'), "demo shows the Ready count");
     assert.ok(demo.includes(">11<"), "demo shows the Queue count");
-    assert.ok(demo.includes(">1<"), "demo shows the Inbox count");
+    assert.ok(demo.includes(">1<"), "demo shows the Backlog count");
   });
 
   it("guards visible labels against the plugin sources", () => {

@@ -105,7 +105,7 @@ describe("view definitions", () => {
     );
     assert.deepEqual(
       PRIMARY_VIEWS.map((def) => def.label),
-      ["Ready", "Queue", "Inbox"],
+      ["Ready", "Queue", "Backlog"],
     );
     assert.deepEqual(
       MORE_VIEW_GROUPS.map((group) => group.title),
@@ -117,7 +117,7 @@ describe("view definitions", () => {
     );
     assert.deepEqual(
       MORE_VIEW_GROUPS[1].items.map((def) => def.label),
-      ["All", "Open", "Active", "Todo", "Backlog", "Conflicts"],
+      ["All", "Open", "Active", "Todo", "Inbox", "Conflicts"],
     );
   });
 
