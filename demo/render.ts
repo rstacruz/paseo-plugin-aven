@@ -1477,13 +1477,13 @@ function screenCss() {
   .toolbar { background: var(--page); border-bottom: 1px solid var(--line); z-index: 60; flex-shrink: 0; }
   .tabs-row { display: flex; align-items: flex-end; gap: 12px; padding: 4px 18px 0; min-width: 0; }
   .tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; flex-wrap: wrap; }
-  .tab { display: flex; align-items: center; gap: 6px; padding: 8px 7px 9px; border-bottom: 2px solid transparent; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 10px 7px 11px; border-bottom: 2px solid transparent; }
   .tab-active { border-bottom-color: var(--accent); }
   .tab-text { color: var(--muted); font-size: 12.5px; line-height: 16px; font-weight: 500; }
   .tab-text.active { color: var(--ink); font-weight: 600; }
   .tab-count { font-family: var(--mono); font-size: 9.5px; line-height: 13px; font-weight: 500; color: var(--muted); background: var(--raised); border-radius: 999px; padding: 1px 5px; min-width: 18px; text-align: center; overflow: hidden; }
   .tab-count.active { background: var(--tint); color: var(--accent); }
-  .more-wrap { position: relative; padding-bottom: 4px; display: flex; align-items: center; justify-content: center; }
+  .more-wrap { position: relative; padding-bottom: 7px; display: flex; align-items: center; justify-content: center; }
   .more-button { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
   .more-menu { position: absolute; top: 34px; left: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .more-section { padding-bottom: 2px; }
@@ -1495,7 +1495,7 @@ function screenCss() {
   .menu-item-text.selected { color: var(--ink); font-weight: 600; }
   .menu-item-count { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; }
   .menu-check { color: var(--accent); font-size: 12px; line-height: 14px; }
-  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 5px; }
+  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 7px; }
   .dropdown-wrap { position: relative; }
   .control-button { height: 28px; border-radius: 7px; border: 1px solid var(--line2); background: var(--panel); padding: 0 9px; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .control-button svg { color: var(--faint); flex-shrink: 0; }
