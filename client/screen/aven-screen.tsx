@@ -496,7 +496,6 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
           task={selectedTask}
           epicTask={epicTask}
           projectName={selectedTask.project}
-          snapshotGeneratedAt={snapshot?.generatedAt ?? null}
           nowMs={nowMs}
           workspace={workspace}
           initialIssue={detailCacheRef.current.get(selectedTask.ref) ?? null}

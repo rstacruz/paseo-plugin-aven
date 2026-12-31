@@ -13,8 +13,6 @@ export function DetailHeader({
   refText,
   priority,
   status,
-  asOfLabel,
-  asOfFull,
   busy,
   onRefresh,
   onClose,
@@ -25,8 +23,6 @@ export function DetailHeader({
   readonly refText: string;
   readonly priority: TaskPriority;
   readonly status: TaskStatus;
-  readonly asOfLabel: string;
-  readonly asOfFull: string | null;
   readonly busy: boolean;
   onRefresh(): void;
   onClose(): void;
@@ -51,8 +47,6 @@ export function DetailHeader({
           <Icon name="ArrowLeft" size={15} color={tokens.body} />
         </Pressable>
       ) : null}
-      <PriorityGlyph priority={priority} tokens={tokens} />
-      <StatusGlyph status={status} tokens={tokens} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Copy task ref ${refText}`}
@@ -65,12 +59,8 @@ export function DetailHeader({
         <Text style={styles.detailRefText}>{refText}</Text>
       </Pressable>
       <View style={styles.detailHeaderSpacer} />
-      <Text
-        style={styles.asOf}
-        accessibilityLabel={asOfFull ? `${asOfLabel} (${asOfFull})` : asOfLabel}
-      >
-        {asOfLabel}
-      </Text>
+      <PriorityGlyph priority={priority} tokens={tokens} />
+      <StatusGlyph status={status} tokens={tokens} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Refresh task details"
