@@ -355,11 +355,18 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     setSnapshot((current) => {
       if (current === null) return current;
       const existing = current.tasks.find((task) => task.ref === issue.ref);
-      if (existing === undefined || existing.status === issue.status) return current;
+      if (
+        existing === undefined ||
+        (existing.status === issue.status && existing.priority === issue.priority)
+      ) {
+        return current;
+      }
       return {
         ...current,
         tasks: current.tasks.map((task) =>
-          task.ref === issue.ref ? { ...task, status: issue.status } : task,
+          task.ref === issue.ref
+            ? { ...task, status: issue.status, priority: issue.priority }
+            : task,
         ),
       };
     });

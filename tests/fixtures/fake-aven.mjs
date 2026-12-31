@@ -17,6 +17,10 @@ if (args[0] === "edit") {
     process.stderr.write("error invalid-status input=bogus\n");
     process.exit(1);
   }
+  if (mode === "invalid-priority") {
+    process.stderr.write("error invalid-priority input=bogus\n");
+    process.exit(1);
+  }
   if (mode === "not-found") {
     process.stderr.write("Error: error unknown-ref input=NOPE-XXXX\n");
     process.exit(1);
@@ -159,6 +163,8 @@ if (args[0] === "edit") {
     const payload = JSON.parse(readFileSync(process.env.FAKE_AVEN_SHOW_FIXTURE, "utf8"));
     const status = process.env.FAKE_AVEN_SHOW_STATUS;
     if (status) payload.task.status = status;
+    const priority = process.env.FAKE_AVEN_SHOW_PRIORITY;
+    if (priority) payload.task.priority = priority;
     process.stdout.write(JSON.stringify(payload));
   }
 } else {

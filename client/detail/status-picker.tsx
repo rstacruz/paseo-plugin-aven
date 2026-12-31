@@ -1,12 +1,13 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text } from "react-native";
 import { STATUS_META, statusLabel } from "../../shared/status";
 import { TASK_STATUSES, type TaskStatus } from "../../shared/types";
 import { StatusGlyph, statusColor } from "../list/glyphs";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens, withAlpha } from "../theme/tokens";
+import { PickerRow } from "./picker";
 
 export function StatusPill({
   theme,
@@ -67,42 +68,25 @@ export function StatusPickerRows({
   readonly current: TaskStatus;
   onSelect(status: TaskStatus): void;
 }) {
-  const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
 
   return (
     <>
       {TASK_STATUSES.map((status) => {
         const meta = STATUS_META[status];
-        const color = statusColor(status, tokens);
-        const selected = status === current;
         return (
-          <Pressable
+          <PickerRow
             key={status}
-            accessibilityRole="menuitem"
-            accessibilityLabel={meta.label}
-            accessibilityHint={meta.hint}
-            accessibilityState={{ selected }}
+            theme={theme}
+            compact={compact}
+            label={meta.label}
+            hint={meta.hint}
+            selected={status === current}
+            color={statusColor(status, tokens)}
             onPress={() => onSelect(status)}
-            style={({ pressed }) => [
-              styles.statusOption,
-              selected && { backgroundColor: withAlpha(color, 0.12) },
-              pressed && styles.menuItemPressed,
-            ]}
           >
             <StatusGlyph status={status} tokens={tokens} />
-            <View style={styles.statusOptionText}>
-              <Text style={[styles.statusOptionLabel, selected && styles.menuItemTextSelected]}>
-                {meta.label}
-              </Text>
-              <Text style={styles.statusOptionHint}>{meta.hint}</Text>
-            </View>
-            {selected ? (
-              <View style={styles.statusOptionCheck}>
-                <Icon name="Check" size={14} color={color} />
-              </View>
-            ) : null}
-          </Pressable>
+          </PickerRow>
         );
       })}
     </>

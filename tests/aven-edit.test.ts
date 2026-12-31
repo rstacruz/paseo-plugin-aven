@@ -32,7 +32,9 @@ after(async () => {
   await rm(scratchRoot, { recursive: true, force: true });
 });
 
-function envForEdit(options: { mode?: string; showMode?: string; showStatus?: string } = {}) {
+function envForEdit(
+  options: { mode?: string; showMode?: string; showStatus?: string; showPriority?: string } = {},
+) {
   const argsPath = join(scratchRoot, `show-args-${counter++}.json`);
   const editArgsPath = join(scratchRoot, `edit-args-${counter++}.json`);
   return {
@@ -44,6 +46,9 @@ function envForEdit(options: { mode?: string; showMode?: string; showStatus?: st
       FAKE_AVEN_EDIT_MODE: options.mode ?? "success",
       FAKE_AVEN_SHOW_MODE: options.showMode ?? "success",
       ...(options.showStatus !== undefined && { FAKE_AVEN_SHOW_STATUS: options.showStatus }),
+      ...(options.showPriority !== undefined && {
+        FAKE_AVEN_SHOW_PRIORITY: options.showPriority,
+      }),
       FAKE_AVEN_SHOW_FIXTURE: showFixture,
       FAKE_AVEN_ARGS_FILE: argsPath,
       FAKE_AVEN_EDIT_ARGS_FILE: editArgsPath,
@@ -66,8 +71,15 @@ describe("aven edit contract", () => {
       }),
       { ref: "HOM-A3F9", workspace: "work", patch: { status: "done" } },
     );
+    assert.deepEqual(
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { priority: "urgent" } }),
+      { ref: "HOM-A3F9", patch: { priority: "urgent" } },
+    );
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: {} }));
     assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { status: "bogus" } }));
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { priority: "bogus" } }),
+    );
     assert.throws(() => avenEditInputSchema.parse({ ref: "   ", patch: { status: "active" } }));
     assert.throws(() =>
       avenEditInputSchema.parse({ ref: "HOM-A3F9", workspace: " ", patch: { status: "active" } }),
@@ -79,6 +91,10 @@ describe("aven edit contract", () => {
     const parsed = avenEditOutputSchema.parse({ issue, applied: { status: "active" } });
     assert.equal(parsed.issue?.ref, "HOM-A3F9");
     assert.deepEqual(parsed.applied, { status: "active" });
+    assert.deepEqual(
+      avenEditOutputSchema.parse({ issue, applied: { priority: "high" } }).applied,
+      { priority: "high" },
+    );
     assert.equal(
       avenEditOutputSchema.parse({ issue: null, applied: { status: "done" } }).issue,
       null,
@@ -117,6 +133,61 @@ describe("aven edit runner", () => {
       "--json",
       "--workspace",
       "work; touch /tmp/nope",
+    ]);
+  });
+
+  it("runs aven edit with --priority and returns the refreshed issue", async () => {
+    const setup = envForEdit({ showPriority: "urgent" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { priority: "urgent" },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.priority, "urgent");
+    assert.deepEqual(result.applied, { priority: "urgent" });
+
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--priority",
+      "urgent",
+      "--workspace",
+      "work",
+    ]);
+    const showArgs = JSON.parse(await readFile(setup.argsPath, "utf8")) as string[];
+    assert.deepEqual(showArgs, [
+      "show",
+      "HOM-A3F9",
+      "--full",
+      "--json",
+      "--workspace",
+      "work",
+    ]);
+  });
+
+  it("runs aven edit with --status and --priority together", async () => {
+    const setup = envForEdit({ showStatus: "active", showPriority: "medium" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { status: "active", priority: "medium" },
+      { env: setup.env },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.status, "active");
+    assert.equal(result.issue?.priority, "medium");
+    assert.deepEqual(result.applied, { status: "active", priority: "medium" });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--status",
+      "active",
+      "--priority",
+      "medium",
     ]);
   });
 
@@ -160,6 +231,7 @@ describe("aven edit runner", () => {
       stderr: RegExp;
     }> = [
       { mode: "invalid-status", code: "invalid-input", message: /rejected/, stderr: /invalid-status/ },
+      { mode: "invalid-priority", code: "invalid-input", message: /rejected/, stderr: /invalid-priority/ },
       { mode: "not-found", code: "not-found", message: /not found/, stderr: /unknown-ref/ },
       { mode: "task-not-found", code: "not-found", message: /not found/, stderr: /task-not-found/ },
       { mode: "conflict", code: "conflict", message: /conflicts/, stderr: /conflicted-field/ },
@@ -233,11 +305,12 @@ describe("aven edit runner", () => {
       "FAKE_AVEN_EDIT_ARGS_FILE",
       "FAKE_AVEN_SHOW_MODE",
       "FAKE_AVEN_SHOW_STATUS",
+      "FAKE_AVEN_SHOW_PRIORITY",
       "FAKE_AVEN_SHOW_FIXTURE",
       "FAKE_AVEN_ARGS_FILE",
     ] as const;
     const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-    const setup = envForEdit({ showStatus: "active" });
+    const setup = envForEdit({ showStatus: "active", showPriority: "urgent" });
     try {
       Object.assign(process.env, {
         AVEN_BIN: setup.env.AVEN_BIN,
@@ -245,6 +318,7 @@ describe("aven edit runner", () => {
         FAKE_AVEN_EDIT_ARGS_FILE: setup.env.FAKE_AVEN_EDIT_ARGS_FILE,
         FAKE_AVEN_SHOW_MODE: setup.env.FAKE_AVEN_SHOW_MODE,
         FAKE_AVEN_SHOW_STATUS: setup.env.FAKE_AVEN_SHOW_STATUS,
+        FAKE_AVEN_SHOW_PRIORITY: setup.env.FAKE_AVEN_SHOW_PRIORITY,
         FAKE_AVEN_SHOW_FIXTURE: setup.env.FAKE_AVEN_SHOW_FIXTURE,
         FAKE_AVEN_ARGS_FILE: setup.env.FAKE_AVEN_ARGS_FILE,
       });
@@ -257,6 +331,12 @@ describe("aven edit runner", () => {
       })) as { issue: { status: string } | null; applied: { status: string } };
       assert.equal(result.issue?.status, "active");
       assert.equal(result.applied.status, "active");
+      const priorityResult = (await handler({
+        ref: "HOM-A3F9",
+        patch: { priority: "urgent" },
+      })) as { issue: { priority: string } | null; applied: { priority?: string } };
+      assert.equal(priorityResult.issue?.priority, "urgent");
+      assert.equal(priorityResult.applied.priority, "urgent");
 
       process.env.FAKE_AVEN_EDIT_MODE = "conflict";
       await assert.rejects(handler({ ref: "HOM-A3F9", patch: { status: "active" } }), (error) => {

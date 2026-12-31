@@ -1011,11 +1011,26 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       zIndex: 85,
       backgroundColor: "transparent",
     },
-    statusWrap: {
+    pickerWrap: {
       position: "relative" as const,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       zIndex: 90,
+    },
+    priorityGlyphSaving: {
+      opacity: 0.35,
+    },
+    prioritySaving: {
+      position: "absolute" as const,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    prioritySavingIndicator: {
+      transform: [{ scale: 0.55 }],
     },
     statusPill: {
       flexDirection: "row" as const,
@@ -1039,7 +1054,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       lineHeight: 16,
       fontWeight: "600" as const,
     },
-    statusPopover: {
+    pickerPopover: {
       position: "absolute" as const,
       top: 38,
       right: 0,
@@ -1052,7 +1067,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       zIndex: 90,
       ...popShadow,
     },
-    statusOption: {
+    pickerOption: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 10,
@@ -1061,26 +1076,26 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       borderRadius: 7,
       minHeight: 44,
     },
-    statusOptionText: {
+    pickerOptionText: {
       flex: 1,
       minWidth: 0,
       gap: 1,
     },
-    statusOptionLabel: {
+    pickerOptionLabel: {
       color: t.body,
       fontSize: 12.5,
       lineHeight: 16,
       fontWeight: "500" as const,
     },
-    statusOptionHint: {
+    pickerOptionHint: {
       color: t.faint,
       fontSize: 10.5,
       lineHeight: 14,
     },
-    statusOptionCheck: {
+    pickerOptionCheck: {
       marginLeft: 4,
     },
-    statusErrorBar: {
+    editErrorBar: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 8,
@@ -1091,24 +1106,24 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       borderColor: withAlpha(t.bad, 0.28),
       flexShrink: 0,
     },
-    statusErrorText: {
+    editErrorText: {
       flex: 1,
       minWidth: 0,
       color: t.bad,
       fontSize: 11.5,
       lineHeight: 15,
     },
-    statusErrorAction: {
+    editErrorAction: {
       borderRadius: 6,
       borderWidth: 1,
       borderColor: withAlpha(t.bad, 0.4),
       paddingHorizontal: 8,
       paddingVertical: 3,
     },
-    statusErrorActionPressed: {
+    editErrorActionPressed: {
       opacity: 0.65,
     },
-    statusErrorActionText: {
+    editErrorActionText: {
       color: t.bad,
       fontSize: 11,
       lineHeight: 14,
