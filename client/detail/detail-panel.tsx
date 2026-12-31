@@ -3,7 +3,7 @@ import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
 import { copyText, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
-import { avenIssue, type AvenIssue } from "../../shared/contract";
+import { avenIssue, type AvenIssue, type AvenProject } from "../../shared/contract";
 import type { Task, TaskPriority, TaskStatus } from "../../shared/types";
 import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
@@ -11,6 +11,7 @@ import { avenTokens } from "../theme/tokens";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
+import { EditTaskSheet } from "./edit-form";
 import { useIssueEdit } from "./use-issue-edit";
 import { listenForEscape, trackPointerOnDocument } from "./web";
 
@@ -45,6 +46,8 @@ export interface AvenDetailPanelProps {
   readonly nowMs: number;
   readonly workspace?: string;
   readonly initialIssue: AvenIssue | null;
+  readonly projects: readonly AvenProject[];
+  readonly tasks: readonly Task[];
   readonly widthFraction: number | null;
   readonly containerWidth: number | null;
   /** Opens the Start agent dialog for this task. */
@@ -67,6 +70,8 @@ export function AvenDetailPanel({
   nowMs,
   workspace,
   initialIssue,
+  projects,
+  tasks,
   widthFraction,
   containerWidth,
   onStartAgent,
@@ -92,6 +97,7 @@ export function AvenDetailPanel({
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState<PickerKind | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const issueRef = useRef<AvenIssue | null>(initialIssue);
   const previewRef = useRef<AttachmentPreview | null>(preview);
@@ -100,6 +106,8 @@ export function AvenDetailPanel({
   menuOpenRef.current = menuOpen;
   const pickerOpenRef = useRef(pickerOpen);
   pickerOpenRef.current = pickerOpen;
+  const editOpenRef = useRef(editOpen);
+  editOpenRef.current = editOpen;
   const requestRef = useRef(0);
   const onIssueLoadedRef = useRef(onIssueLoaded);
   onIssueLoadedRef.current = onIssueLoaded;
@@ -149,6 +157,7 @@ export function AvenDetailPanel({
   useEffect(
     () =>
       listenForEscape(() => {
+        if (editOpenRef.current) return;
         if (pickerOpenRef.current !== null) {
           setPickerOpen(null);
           return;
@@ -230,6 +239,20 @@ export function AvenDetailPanel({
 
   const openLink = useCallback((url: string) => {
     void openExternalUrl(url);
+  }, []);
+
+  const openEdit = useCallback(() => {
+    setMenuOpen(false);
+    setPickerOpen(null);
+    setEditOpen(true);
+  }, []);
+
+  const handleEditSaved = useCallback((next: AvenIssue) => {
+    issueRef.current = next;
+    setIssue(next);
+    onIssueLoadedRef.current(next);
+    onIssueChangedRef.current?.(next);
+    setEditOpen(false);
   }, []);
 
   const draggingRef = useRef(false);
@@ -425,6 +448,29 @@ export function AvenDetailPanel({
             onPreviewAttachment={setPreview}
           />
         </ScrollView>
+        {editOpen && issue !== null ? (
+          <EditTaskSheet
+            theme={theme}
+            compact={compact}
+            issue={issue}
+            projects={projects}
+            tasks={tasks}
+            workspace={workspace}
+            onSavingChange={(saving) => onWritingChangeRef.current?.(saving)}
+            onClose={() => setEditOpen(false)}
+            onSaved={handleEditSaved}
+          />
+        ) : null}
+        {!editOpen && issue !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit task"
+            onPress={openEdit}
+            style={({ pressed }) => [styles.detailFab, pressed && styles.detailFabPressed]}
+          >
+            <Icon name="Pencil" size={20} color={tokens.onFill} />
+          </Pressable>
+        ) : null}
       </View>
       {preview === null ? null : (
         <AttachmentLightbox

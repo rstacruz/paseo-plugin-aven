@@ -16,6 +16,7 @@ import { mapIssueDetail, showResultSchema } from "../server/aven/detail";
 import { editIssue } from "../server/aven/edit";
 import { AvenError } from "../server/aven/run";
 import { contributeServer } from "../server/register";
+import { countEditDraftChanges, diffEditDraft, editDraftFromIssue } from "../shared/edit-draft";
 
 const fakeBin = fileURLToPath(new URL("./fixtures/fake-aven.mjs", import.meta.url));
 const showFixture = fileURLToPath(new URL("./fixtures/show.json", import.meta.url));
@@ -32,26 +33,55 @@ after(async () => {
   await rm(scratchRoot, { recursive: true, force: true });
 });
 
-function envForEdit(
-  options: { mode?: string; showMode?: string; showStatus?: string; showPriority?: string } = {},
-) {
+interface EditEnvOptions {
+  mode?: string;
+  showMode?: string;
+  showStatus?: string;
+  showPriority?: string;
+  showTitle?: string;
+  showProject?: string;
+  showAvailableAt?: string;
+  showDueOn?: string;
+  showUpdatedAt?: string;
+  showEpicRef?: string;
+  epicMode?: string;
+  epicMarker?: boolean;
+}
+
+function envForEdit(options: EditEnvOptions = {}) {
   const argsPath = join(scratchRoot, `show-args-${counter++}.json`);
   const editArgsPath = join(scratchRoot, `edit-args-${counter++}.json`);
+  const epicArgsPath = join(scratchRoot, `epic-args-${counter++}.json`);
+  const epicMarkerPath = join(scratchRoot, `epic-marker-${counter++}.json`);
+  const optional: Record<string, string> = {};
+  if (options.epicMarker) optional.FAKE_AVEN_EPIC_MARKER_FILE = epicMarkerPath;
+  if (options.showStatus !== undefined) optional.FAKE_AVEN_SHOW_STATUS = options.showStatus;
+  if (options.showPriority !== undefined) optional.FAKE_AVEN_SHOW_PRIORITY = options.showPriority;
+  if (options.showTitle !== undefined) optional.FAKE_AVEN_SHOW_TITLE = options.showTitle;
+  if (options.showProject !== undefined) optional.FAKE_AVEN_SHOW_PROJECT = options.showProject;
+  if (options.showAvailableAt !== undefined) {
+    optional.FAKE_AVEN_SHOW_AVAILABLE_AT = options.showAvailableAt;
+  }
+  if (options.showDueOn !== undefined) optional.FAKE_AVEN_SHOW_DUE_ON = options.showDueOn;
+  if (options.showUpdatedAt !== undefined) {
+    optional.FAKE_AVEN_SHOW_UPDATED_AT = options.showUpdatedAt;
+  }
+  if (options.showEpicRef !== undefined) optional.FAKE_AVEN_SHOW_EPIC_REF = options.showEpicRef;
   return {
     argsPath,
     editArgsPath,
+    epicArgsPath,
     env: {
       ...process.env,
       AVEN_BIN: fakeBin,
       FAKE_AVEN_EDIT_MODE: options.mode ?? "success",
+      FAKE_AVEN_EPIC_MODE: options.epicMode ?? "success",
       FAKE_AVEN_SHOW_MODE: options.showMode ?? "success",
-      ...(options.showStatus !== undefined && { FAKE_AVEN_SHOW_STATUS: options.showStatus }),
-      ...(options.showPriority !== undefined && {
-        FAKE_AVEN_SHOW_PRIORITY: options.showPriority,
-      }),
+      ...optional,
       FAKE_AVEN_SHOW_FIXTURE: showFixture,
       FAKE_AVEN_ARGS_FILE: argsPath,
       FAKE_AVEN_EDIT_ARGS_FILE: editArgsPath,
+      FAKE_AVEN_EPIC_ARGS_FILE: epicArgsPath,
     },
   };
 }
@@ -86,6 +116,62 @@ describe("aven edit contract", () => {
     );
   });
 
+  it("accepts the full edit patch, clear values, epic changes and expectedUpdatedAt", () => {
+    assert.deepEqual(
+      avenEditInputSchema.parse({
+        ref: "HOM-A3F9",
+        expectedUpdatedAt: " 2026-12-18T10:00:00Z ",
+        patch: {
+          title: " New title ",
+          project: " work ",
+          availableAt: "tomorrow",
+          dueOn: "2026-12-31",
+          status: "active",
+          priority: "urgent",
+          epic: { ref: " HOM-E7K2 " },
+        },
+      }),
+      {
+        ref: "HOM-A3F9",
+        expectedUpdatedAt: "2026-12-18T10:00:00Z",
+        patch: {
+          title: "New title",
+          project: "work",
+          availableAt: "tomorrow",
+          dueOn: "2026-12-31",
+          status: "active",
+          priority: "urgent",
+          epic: { ref: "HOM-E7K2" },
+        },
+      },
+    );
+    assert.deepEqual(
+      avenEditInputSchema.parse({
+        ref: "HOM-A3F9",
+        patch: { availableAt: null, dueOn: null, epic: null },
+      }).patch,
+      { availableAt: null, dueOn: null, epic: null },
+    );
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { title: "   " } }),
+    );
+    assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { project: " " } }));
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { availableAt: "  " } }),
+    );
+    assert.throws(() => avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { dueOn: "" } }));
+    assert.throws(() =>
+      avenEditInputSchema.parse({ ref: "HOM-A3F9", patch: { epic: { ref: " " } } }),
+    );
+    assert.throws(() =>
+      avenEditInputSchema.parse({
+        ref: "HOM-A3F9",
+        expectedUpdatedAt: " ",
+        patch: { status: "active" },
+      }),
+    );
+  });
+
   it("validates the output shape with the refreshed issue and applied patch", () => {
     const issue = avenIssueSchema.parse(mapIssueDetail(rawShow));
     const parsed = avenEditOutputSchema.parse({ issue, applied: { status: "active" } });
@@ -99,6 +185,12 @@ describe("aven edit contract", () => {
       avenEditOutputSchema.parse({ issue: null, applied: { status: "done" } }).issue,
       null,
     );
+    const conflicted = avenEditOutputSchema.parse({
+      issue: null,
+      applied: { title: "New title" },
+      conflict: { currentUpdatedAt: "2026-12-18T10:00:00Z", issue },
+    });
+    assert.equal(conflicted.conflict?.issue?.ref, "HOM-A3F9");
     assert.throws(() => avenEditOutputSchema.parse({ issue, applied: {} }));
   });
 });
@@ -191,6 +283,176 @@ describe("aven edit runner", () => {
     ]);
   });
 
+  it("batches title, project, dates, status and priority into one aven edit", async () => {
+    const setup = envForEdit({
+      showTitle: "New title",
+      showProject: "work",
+      showAvailableAt: "2026-12-30T09:00:00Z",
+      showDueOn: "2026-12-31",
+      showStatus: "active",
+      showPriority: "urgent",
+    });
+    const result = await editIssue(
+      "HOM-A3F9",
+      {
+        title: "New title",
+        project: "work",
+        availableAt: "tomorrow",
+        dueOn: "2026-12-31",
+        status: "active",
+        priority: "urgent",
+      },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.title, "New title");
+    assert.equal(result.issue?.projectKey, "work");
+    assert.equal(result.issue?.availableAt, "2026-12-30T09:00:00Z");
+    assert.equal(result.issue?.dueOn, "2026-12-31");
+    assert.equal(result.issue?.status, "active");
+    assert.equal(result.issue?.priority, "urgent");
+    assert.deepEqual(result.applied, {
+      title: "New title",
+      project: "work",
+      availableAt: "tomorrow",
+      dueOn: "2026-12-31",
+      status: "active",
+      priority: "urgent",
+    });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--title",
+      "New title",
+      "--project",
+      "work",
+      "--available-at",
+      "tomorrow",
+      "--due",
+      "2026-12-31",
+      "--status",
+      "active",
+      "--priority",
+      "urgent",
+      "--workspace",
+      "work",
+    ]);
+    await assert.rejects(readFile(setup.epicArgsPath, "utf8"));
+  });
+
+  it("clears availability and due date with the clear flags", async () => {
+    const setup = envForEdit({ showAvailableAt: "", showDueOn: "" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { availableAt: null, dueOn: null },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.availableAt, null);
+    assert.equal(result.issue?.dueOn, null);
+    assert.deepEqual(result.applied, { availableAt: null, dueOn: null });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, [
+      "edit",
+      "HOM-A3F9",
+      "--clear-available-at",
+      "--clear-due",
+      "--workspace",
+      "work",
+    ]);
+  });
+
+  it("adds an epic membership alongside one batched edit", async () => {
+    const setup = envForEdit({ showEpicRef: "HOM-E7K2", showTitle: "Epic task" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { title: "Epic task", epic: { ref: "HOM-E7K2" } },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.epicParent?.ref, "HOM-E7K2");
+    assert.deepEqual(result.applied, { title: "Epic task", epic: { ref: "HOM-E7K2" } });
+    const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, ["edit", "HOM-A3F9", "--title", "Epic task", "--workspace", "work"]);
+    const epicArgs = JSON.parse(await readFile(setup.epicArgsPath, "utf8")) as string[];
+    assert.deepEqual(epicArgs, [
+      "epic",
+      "add",
+      "HOM-A3F9",
+      "HOM-E7K2",
+      "--workspace",
+      "work",
+    ]);
+  });
+
+  it("runs only epic add when the epic is the sole change", async () => {
+    const setup = envForEdit({ showEpicRef: "HOM-NEW1" });
+    const result = await editIssue("HOM-A3F9", { epic: { ref: "HOM-NEW1" } }, { env: setup.env });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.epicParent?.ref, "HOM-NEW1");
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+    const epicArgs = JSON.parse(await readFile(setup.epicArgsPath, "utf8")) as string[];
+    assert.deepEqual(epicArgs, ["epic", "add", "HOM-A3F9", "HOM-NEW1"]);
+  });
+
+  it("removes the current epic resolved from epicParent", async () => {
+    const setup = envForEdit({ epicMarker: true });
+    const result = await editIssue("HOM-A3F9", { epic: null }, { env: setup.env });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.epicParent, null);
+    assert.deepEqual(result.applied, { epic: null });
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+    const epicArgs = JSON.parse(await readFile(setup.epicArgsPath, "utf8")) as string[];
+    assert.deepEqual(epicArgs, ["epic", "remove", "HOM-A3F9", "HOM-E7K2"]);
+  });
+
+  it("skips epic remove when the task has no epic", async () => {
+    const setup = envForEdit({ showEpicRef: "" });
+    const result = await editIssue("HOM-A3F9", { epic: null }, { env: setup.env });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    await assert.rejects(readFile(setup.epicArgsPath, "utf8"));
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+  });
+
+  it("returns a conflict without editing when updatedAt changed since opening", async () => {
+    const setup = envForEdit({ showUpdatedAt: "2026-12-20T08:00:00Z" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { title: "New title" },
+      { env: setup.env, expectedUpdatedAt: "2026-12-18T10:00:00Z" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue, null);
+    assert.equal(result.conflict?.currentUpdatedAt, "2026-12-20T08:00:00Z");
+    assert.equal(result.conflict?.issue?.ref, "HOM-A3F9");
+    assert.deepEqual(result.applied, { title: "New title" });
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+
+    const fresh = envForEdit({
+      showUpdatedAt: "2026-12-18T10:00:00Z",
+      showTitle: "New title",
+    });
+    const saved = await editIssue(
+      "HOM-A3F9",
+      { title: "New title" },
+      { env: fresh.env, expectedUpdatedAt: "2026-12-18T10:00:00Z" },
+    );
+    assert.equal(saved.ok, true);
+    if (!saved.ok) return;
+    assert.equal(saved.conflict, undefined);
+    assert.equal(saved.issue?.title, "New title");
+    const editArgs = JSON.parse(await readFile(fresh.editArgsPath, "utf8")) as string[];
+    assert.deepEqual(editArgs, ["edit", "HOM-A3F9", "--title", "New title"]);
+  });
+
   it("omits --workspace when none is given", async () => {
     const setup = envForEdit({ showStatus: "done" });
     const result = await editIssue("HOM-A3F9", { status: "done" }, { env: setup.env });
@@ -232,6 +494,8 @@ describe("aven edit runner", () => {
     }> = [
       { mode: "invalid-status", code: "invalid-input", message: /rejected/, stderr: /invalid-status/ },
       { mode: "invalid-priority", code: "invalid-input", message: /rejected/, stderr: /invalid-priority/ },
+      { mode: "invalid-project", code: "invalid-input", message: /rejected/, stderr: /invalid-project/ },
+      { mode: "invalid-date", code: "invalid-input", message: /rejected/, stderr: /invalid-date/ },
       { mode: "not-found", code: "not-found", message: /not found/, stderr: /unknown-ref/ },
       { mode: "task-not-found", code: "not-found", message: /not found/, stderr: /task-not-found/ },
       { mode: "conflict", code: "conflict", message: /conflicts/, stderr: /conflicted-field/ },
@@ -287,6 +551,39 @@ describe("aven edit runner", () => {
     assert.deepEqual(unrefreshed.applied, { status: "active" });
   });
 
+  it("maps epic add/remove failures to typed AvenErrors", async () => {
+    const cases: Array<{ mode: string; code: string; message: RegExp }> = [
+      { mode: "fail", code: "exit", message: /epic add failed/ },
+      { mode: "task-not-found", code: "not-found", message: /not found/ },
+      { mode: "conflict", code: "conflict", message: /conflicts/ },
+    ];
+    for (const item of cases) {
+      const setup = envForEdit({ epicMode: item.mode });
+      const result = await editIssue(
+        "HOM-A3F9",
+        { epic: { ref: "HOM-E7K2" } },
+        { env: setup.env },
+      );
+      assert.equal(result.ok, false, item.mode);
+      if (result.ok) continue;
+      assert.equal(result.error.code, item.code, item.mode);
+      assert.match(result.error.message, item.message, item.mode);
+    }
+  });
+
+  it("fails before editing when the freshness re-read fails", async () => {
+    const setup = envForEdit({ showMode: "fail" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { title: "New title" },
+      { env: setup.env, expectedUpdatedAt: "2026-12-18T10:00:00Z" },
+    );
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.error.code, "exit");
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+  });
+
   it("registers and serves the aven.edit handler", async () => {
     const handlers = new Map<string, (input: AvenEditInput) => Promise<unknown>>();
     const fakeServer = {
@@ -306,6 +603,7 @@ describe("aven edit runner", () => {
       "FAKE_AVEN_SHOW_MODE",
       "FAKE_AVEN_SHOW_STATUS",
       "FAKE_AVEN_SHOW_PRIORITY",
+      "FAKE_AVEN_SHOW_TITLE",
       "FAKE_AVEN_SHOW_FIXTURE",
       "FAKE_AVEN_ARGS_FILE",
     ] as const;
@@ -317,8 +615,8 @@ describe("aven edit runner", () => {
         FAKE_AVEN_EDIT_MODE: setup.env.FAKE_AVEN_EDIT_MODE,
         FAKE_AVEN_EDIT_ARGS_FILE: setup.env.FAKE_AVEN_EDIT_ARGS_FILE,
         FAKE_AVEN_SHOW_MODE: setup.env.FAKE_AVEN_SHOW_MODE,
-        FAKE_AVEN_SHOW_STATUS: setup.env.FAKE_AVEN_SHOW_STATUS,
-        FAKE_AVEN_SHOW_PRIORITY: setup.env.FAKE_AVEN_SHOW_PRIORITY,
+        FAKE_AVEN_SHOW_STATUS: "active",
+        FAKE_AVEN_SHOW_PRIORITY: "urgent",
         FAKE_AVEN_SHOW_FIXTURE: setup.env.FAKE_AVEN_SHOW_FIXTURE,
         FAKE_AVEN_ARGS_FILE: setup.env.FAKE_AVEN_ARGS_FILE,
       });
@@ -352,5 +650,69 @@ describe("aven edit runner", () => {
         else process.env[key] = value;
       }
     }
+  });
+});
+
+describe("edit draft diff", () => {
+  const issue = avenIssueSchema.parse(mapIssueDetail(rawShow));
+
+  it("returns no patch when nothing changed", () => {
+    const draft = editDraftFromIssue(issue);
+    assert.equal(draft.availableAt, "");
+    assert.equal(draft.dueOn, "2026-12-22");
+    assert.equal(diffEditDraft(issue, draft), null);
+    assert.equal(countEditDraftChanges(issue, draft), 0);
+  });
+
+  it("normalizes ISO timestamps to date-only input values", () => {
+    const dated = { ...issue, availableAt: "2026-12-23T10:00:00.000Z" };
+    const draft = editDraftFromIssue(dated);
+    assert.equal(draft.availableAt, "2026-12-23");
+    assert.equal(diffEditDraft(dated, draft), null);
+    assert.equal(countEditDraftChanges(dated, draft), 0);
+  });
+
+  it("sends only changed fields and trims the title", () => {
+    const draft = {
+      ...editDraftFromIssue(issue),
+      title: "  New title  ",
+      status: "active" as const,
+    };
+    assert.deepEqual(diffEditDraft(issue, draft), { title: "New title", status: "active" });
+    assert.equal(countEditDraftChanges(issue, draft), 2);
+  });
+
+  it("clears dates with null and sets dates with the entered expression", () => {
+    const withDates = { ...issue, availableAt: "2026-12-30T09:00:00Z", dueOn: "2026-12-31" };
+    const draft = { ...editDraftFromIssue(withDates), availableAt: "  ", dueOn: "next monday" };
+    assert.deepEqual(diffEditDraft(withDates, draft), { availableAt: null, dueOn: "next monday" });
+    assert.equal(countEditDraftChanges(withDates, draft), 2);
+
+    const fresh = { ...issue, availableAt: null, dueOn: null };
+    const setDraft = { ...editDraftFromIssue(fresh), availableAt: "tomorrow", dueOn: "2027-01-05" };
+    assert.deepEqual(diffEditDraft(fresh, setDraft), {
+      availableAt: "tomorrow",
+      dueOn: "2027-01-05",
+    });
+  });
+
+  it("diffs project and epic membership, including removing the epic", () => {
+    const draft = editDraftFromIssue(issue);
+    assert.equal(draft.epicRef, "HOM-E7K2");
+    assert.deepEqual(diffEditDraft(issue, { ...draft, projectKey: "work", epicRef: null }), {
+      project: "work",
+      epic: null,
+    });
+    assert.deepEqual(diffEditDraft(issue, { ...draft, epicRef: "HOM-NEW1" }), {
+      epic: { ref: "HOM-NEW1" },
+    });
+    assert.equal(countEditDraftChanges(issue, { ...draft, projectKey: "work", epicRef: null }), 1);
+  });
+
+  it("treats an empty title as dirty without patching it", () => {
+    const draft = { ...editDraftFromIssue(issue), title: "   " };
+    assert.equal(draft.title.trim().length === 0, true);
+    assert.equal(diffEditDraft(issue, draft), null);
+    assert.equal(countEditDraftChanges(issue, draft), 1);
   });
 });

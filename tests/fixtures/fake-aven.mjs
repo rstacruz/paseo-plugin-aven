@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const argsFile = process.env.FAKE_AVEN_ARGS_FILE;
@@ -19,6 +19,14 @@ if (args[0] === "edit") {
   }
   if (mode === "invalid-priority") {
     process.stderr.write("error invalid-priority input=bogus\n");
+    process.exit(1);
+  }
+  if (mode === "invalid-project") {
+    process.stderr.write("error invalid-project input=bogus\n");
+    process.exit(1);
+  }
+  if (mode === "invalid-date") {
+    process.stderr.write("error invalid-date input=bogus\n");
     process.exit(1);
   }
   if (mode === "not-found") {
@@ -42,6 +50,26 @@ if (args[0] === "edit") {
   } else {
     process.stdout.write(JSON.stringify({ ok: true }));
   }
+} else if (args[0] === "epic") {
+  const epicArgsFile = process.env.FAKE_AVEN_EPIC_ARGS_FILE;
+  if (epicArgsFile) writeFileSync(epicArgsFile, JSON.stringify(args));
+  const mode = process.env.FAKE_AVEN_EPIC_MODE ?? "success";
+  if (mode === "fail") {
+    process.stderr.write("error epic-update-failed: cannot change epic\n");
+    process.exit(3);
+  }
+  if (mode === "task-not-found") {
+    process.stderr.write("Error: error task-not-found ref=NOPE-XXXX\n");
+    process.exit(1);
+  }
+  if (mode === "conflict") {
+    process.stderr.write("error conflicted-field ref=HOM-A3F9 field=epic_parent\n");
+    process.exit(1);
+  }
+  if (process.env.FAKE_AVEN_EPIC_MARKER_FILE) {
+    writeFileSync(process.env.FAKE_AVEN_EPIC_MARKER_FILE, "1");
+  }
+  process.stdout.write(JSON.stringify({ ok: true }));
 } else if (args[0] === "attachment" && args[1] === "get") {
   const id = args[2] ?? "";
   const outputIndex = args.indexOf("--output");
@@ -165,6 +193,32 @@ if (args[0] === "edit") {
     if (status) payload.task.status = status;
     const priority = process.env.FAKE_AVEN_SHOW_PRIORITY;
     if (priority) payload.task.priority = priority;
+    const title = process.env.FAKE_AVEN_SHOW_TITLE;
+    if (title) payload.task.title = title;
+    const project = process.env.FAKE_AVEN_SHOW_PROJECT;
+    if (project) payload.task.project = project;
+    const availableAt = process.env.FAKE_AVEN_SHOW_AVAILABLE_AT;
+    if (availableAt !== undefined) payload.task.available_at = availableAt || null;
+    const dueOn = process.env.FAKE_AVEN_SHOW_DUE_ON;
+    if (dueOn !== undefined) payload.task.due_on = dueOn || null;
+    const updatedAt = process.env.FAKE_AVEN_SHOW_UPDATED_AT;
+    if (updatedAt) payload.task.updated_at = updatedAt;
+    const epicRef = process.env.FAKE_AVEN_SHOW_EPIC_REF;
+    if (epicRef !== undefined) {
+      payload.task.epic_parent =
+        epicRef === ""
+          ? null
+          : {
+              ref: epicRef,
+              id: `ID-${epicRef}`,
+              title: `Epic ${epicRef}`,
+              status: "active",
+              priority: "medium",
+              open: true,
+            };
+    }
+    const epicMarker = process.env.FAKE_AVEN_EPIC_MARKER_FILE;
+    if (epicMarker && existsSync(epicMarker)) payload.task.epic_parent = null;
     process.stdout.write(JSON.stringify(payload));
   }
 } else {

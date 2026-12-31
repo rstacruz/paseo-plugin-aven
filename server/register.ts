@@ -54,9 +54,16 @@ export function contributeServer(server: PluginServerContext) {
     return result.issue;
   });
   server.handle(avenEdit, async (input) => {
-    const result = await editIssue(input.ref, input.patch, { workspace: input.workspace });
+    const result = await editIssue(input.ref, input.patch, {
+      workspace: input.workspace,
+      expectedUpdatedAt: input.expectedUpdatedAt,
+    });
     if (!result.ok) throw result.error;
-    return { issue: result.issue, applied: result.applied };
+    return {
+      issue: result.issue,
+      applied: result.applied,
+      ...(result.conflict !== undefined && { conflict: result.conflict }),
+    };
   });
   server.handle(avenSendOptions, (input, context) =>
     sendOptionsHandler(input, context.paseo),

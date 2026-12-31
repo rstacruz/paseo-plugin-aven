@@ -7,6 +7,7 @@ import {
   NOW,
   renderCataloguePage,
   renderDemoPage,
+  renderDetailPage,
   renderScreen,
 } from "../demo/render";
 import { buildSections, viewCounts } from "../shared/views";
@@ -199,6 +200,7 @@ describe("Aven demo", () => {
       "status-saved",
       "priority-picker",
       "priority-saved",
+      "edit-form",
       "start-agent",
     ]) {
       assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);
@@ -214,9 +216,33 @@ describe("Aven demo", () => {
     assert.ok(catalogue.includes("429-response.png"), "catalogue shows the response attachment");
     assert.ok(catalogue.includes("429 Too Many Requests"), "catalogue renders the attachment art");
     assert.ok(catalogue.includes("Reliability hardening"), "catalogue shows the epic pill");
+    assert.ok(catalogue.includes('aria-label="Edit task"'), "catalogue shows the edit FAB");
+    assert.ok(catalogue.includes("Edit mode: one form, one save"), "catalogue shows the edit form frame");
+    for (const label of [
+      "Edit task",
+      "Project · Epic",
+      "Available",
+      "Due",
+      "Save changes",
+      "Discard",
+      "● 2 unsaved changes",
+    ]) {
+      assert.ok(catalogue.includes(label), `catalogue edit form is missing: ${label}`);
+    }
     assert.ok(catalogue.includes("Claude · Sonnet 5.5"), "catalogue shows the model picker chip");
     assert.ok(catalogue.includes("Extended thinking"), "catalogue shows the thinking chip");
     assert.ok(catalogue.includes("Work on API-83 Add rate limiting to the upload endpoint."), "catalogue renders the prompt template");
+  });
+
+  it("renders compact, wide and edit detail views in the detail page", () => {
+    const detail = renderDetailPage();
+    for (const mode of ["compact", "wide", "edit"]) {
+      assert.ok(detail.includes(`data-mode="${mode}"`), `detail page is missing mode: ${mode}`);
+    }
+    assert.ok(detail.includes('aria-label="Edit task"'), "detail views show the edit FAB");
+    for (const label of ["Project · Epic", "Available", "Due", "Save changes"]) {
+      assert.ok(detail.includes(label), `detail edit form is missing: ${label}`);
+    }
   });
 
   it("keeps fixture contents generic", () => {
