@@ -475,6 +475,8 @@ const ICON_PATHS = {
     '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   pencil:
     '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  calendar:
+    '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
 } as const;
 
 type IconName = keyof typeof ICON_PATHS;
@@ -964,7 +966,10 @@ function renderEditForm(issue: AvenIssue, fx: AvenSnapshot) {
             <div class="edit-label">Available</div>
             <div class="edit-helper">Current: ${esc(availableCurrent)}</div>
             <div class="edit-pair">
-              <div class="edit-input edit-date-input">${esc(availableValue)}</div>
+              <div class="edit-date-field">
+                <div class="edit-input edit-date-input">${esc(availableValue)}</div>
+                <span class="edit-date-icon">${icon("calendar", 14)}</span>
+              </div>
               <span class="edit-clear">From now</span>
             </div>
           </div>
@@ -972,7 +977,10 @@ function renderEditForm(issue: AvenIssue, fx: AvenSnapshot) {
             <div class="edit-label">Due</div>
             <div class="edit-helper">Current: ${esc(dueCurrent)}</div>
             <div class="edit-pair">
-              <div class="edit-input edit-date-input">tomorrow</div>
+              <div class="edit-date-field">
+                <div class="edit-input edit-date-input">tomorrow</div>
+                <span class="edit-date-icon">${icon("calendar", 14)}</span>
+              </div>
               <span class="edit-clear">Clear</span>
             </div>
           </div>
@@ -1657,12 +1665,12 @@ function screenCss() {
   .label-editor { display: flex; flex-direction: column; gap: 6px; }
   .label-search { display: flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--page); color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .label-search-value { color: var(--body); }
-  .label-list { display: flex; flex-direction: column; gap: 1px; max-height: 240px; overflow: hidden; }
-  .label-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; }
+  .label-list { display: flex; flex-direction: column; align-items: stretch; gap: 1px; max-height: 240px; overflow: hidden; }
+  .label-option { display: flex; align-items: center; align-self: stretch; gap: 8px; width: 100%; min-height: 36px; padding: 7px 8px; border-radius: 7px; cursor: pointer; user-select: none; }
   .label-check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--line2); background: var(--page); display: grid; place-items: center; flex-shrink: 0; }
   .label-check-on { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); }
   .label-option-text { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label-create { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; color: var(--accent); font-size: 12.5px; line-height: 16px; font-weight: 600; }
+  .label-create { display: flex; align-items: center; align-self: stretch; gap: 8px; width: 100%; min-height: 36px; padding: 7px 8px; border-radius: 7px; color: var(--accent); font-size: 12.5px; line-height: 16px; font-weight: 600; cursor: pointer; user-select: none; }
   .label-create-icon { display: grid; place-items: center; width: 15px; flex-shrink: 0; }
   .label-empty { color: var(--faint); font-size: 11.5px; line-height: 15px; padding: 8px; }
   .label-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
@@ -1725,12 +1733,15 @@ function screenCss() {
   .edit-helper { color: var(--faint); font-size: 11px; line-height: 15px; }
   .edit-input { min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 12.5px; line-height: 17px; padding: 8px 10px; display: flex; align-items: center; }
   .edit-pair { display: flex; align-items: center; gap: 6px; }
-  .edit-pair > .edit-trigger, .edit-date-input { flex: 1; min-width: 0; }
+  .edit-pair > .edit-trigger, .edit-date-field { flex: 1; min-width: 0; }
+  .edit-date-field { position: relative; display: flex; }
+  .edit-date-input { flex: 1; min-width: 0; height: 38px; padding-right: 34px; }
+  .edit-date-icon { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; color: var(--faint); cursor: pointer; }
   .edit-trigger { display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); padding: 7px 10px; color: var(--faint); }
   .edit-trigger .glyph-slot { margin-top: 0; }
   .edit-trigger-text { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .edit-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
-  .edit-clear { border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 9px; flex-shrink: 0; }
+  .edit-clear { display: inline-flex; align-items: center; justify-content: center; height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 0 9px; flex-shrink: 0; }
   .edit-footer { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .edit-footer-status { flex: 1; min-width: 0; color: var(--accent); font-size: 11.5px; line-height: 15px; font-weight: 600; }
   .edit-pill { border-radius: 999px; border: 1px solid; padding: 7px 12px; font-size: 11.5px; line-height: 15px; white-space: nowrap; }

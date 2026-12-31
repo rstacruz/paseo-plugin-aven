@@ -833,6 +833,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       ...popShadow,
     },
     labelEditor: {
+      alignSelf: "stretch" as const,
       gap: 6,
     },
     labelSearchInput: {
@@ -848,9 +849,12 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       lineHeight: 16,
     },
     labelList: {
+      alignSelf: "stretch" as const,
+      width: "100%" as const,
       maxHeight: compact ? 320 : 240,
     },
     labelListContent: {
+      alignItems: "stretch" as const,
       gap: 1,
     },
     labelState: {
@@ -872,11 +876,14 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     labelOption: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
+      alignSelf: "stretch" as const,
       gap: 8,
+      width: "100%" as const,
       minHeight: 36,
       paddingHorizontal: 8,
       paddingVertical: 7,
       borderRadius: 7,
+      cursor: "pointer" as const,
     },
     labelOptionPressed: {
       backgroundColor: t.raised,
@@ -1444,6 +1451,9 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     editField: {
       gap: 6,
     },
+    editFieldRaised: {
+      zIndex: 90,
+    },
     editFieldLabel: {
       color: t.faint,
       fontFamily: avenMonoFont,
@@ -1484,16 +1494,37 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       gap: 6,
     },
     editDateInput: {
+      position: "relative" as const,
       flex: 1,
       minWidth: 0,
     },
+    editDateTextInput: {
+      height: 38,
+      paddingRight: 34,
+    },
+    editDateIcon: {
+      position: "absolute" as const,
+      top: 4,
+      right: 4,
+      width: 30,
+      height: 30,
+      borderRadius: 6,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      cursor: "pointer" as const,
+    },
+    editDateIconPressed: {
+      opacity: 0.6,
+    },
     editClearButton: {
+      height: 38,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
       borderWidth: 1,
       borderColor: t.line2,
       borderRadius: 8,
       backgroundColor: t.raised,
       paddingHorizontal: 9,
-      paddingVertical: 8,
     },
     editClearButtonPressed: {
       opacity: 0.7,
@@ -1527,13 +1558,34 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       lineHeight: 17,
       fontWeight: "500" as const,
     },
-    editPickerList: {
+    editPickerWrap: {
+      position: "relative" as const,
+    },
+    editPickerWrapOpen: {
+      zIndex: 90,
+    },
+    editPickerPopover: {
+      position: "absolute" as const,
+      top: 44,
+      left: 0,
+      right: 0,
+      backgroundColor: t.pop,
       borderWidth: 1,
       borderColor: t.line,
-      borderRadius: 8,
-      backgroundColor: t.page,
+      borderRadius: 10,
       padding: 4,
+      zIndex: 90,
+      ...popShadow,
+    },
+    editPickerScroll: {
+      maxHeight: 240,
+    },
+    editPickerScrollContent: {
       gap: 1,
+    },
+    editPickerEmpty: {
+      paddingHorizontal: 9,
+      paddingVertical: 8,
     },
     editFooter: {
       flexDirection: "row" as const,

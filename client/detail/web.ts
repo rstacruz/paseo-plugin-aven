@@ -1,8 +1,14 @@
 import { Platform } from "react-native";
 
+/** The DOM slice needed to check whether a pointer landed inside a wrapper. */
+export interface WebElementNode {
+  contains?(other: WebElementNode | null | undefined): boolean;
+}
+
 interface WebEvent {
   readonly clientX?: number;
   readonly key?: string;
+  readonly target?: WebElementNode | null;
   preventDefault?(): void;
 }
 
@@ -24,13 +30,24 @@ interface DownloadAnchor {
   click(): void;
 }
 
+interface DateInputElement {
+  type?: string;
+  value?: string;
+  style?: { [key: string]: string | undefined };
+  addEventListener?(type: string, listener: () => void): void;
+  removeEventListener?(type: string, listener: () => void): void;
+  showPicker?(): void;
+  click?(): void;
+  focus?(): void;
+}
+
 interface WebDocument extends WebTarget {
   body?: {
     style?: WebStyle;
-    appendChild?(node: DownloadAnchor): void;
-    removeChild?(node: DownloadAnchor): void;
+    appendChild?(node: DownloadAnchor | DateInputElement): void;
+    removeChild?(node: DownloadAnchor | DateInputElement): void;
   };
-  createElement?(tag: string): DownloadAnchor;
+  createElement?(tag: string): DownloadAnchor | DateInputElement;
 }
 
 function webGlobals() {
@@ -103,7 +120,7 @@ export function downloadBase64File(
   ) {
     return false;
   }
-  const anchor = createElement("a");
+  const anchor = createElement("a") as DownloadAnchor;
   anchor.href = `data:${payload.mimeType};base64,${payload.content}`;
   anchor.download = filename;
   if (anchor.style !== undefined) anchor.style.display = "none";
@@ -111,6 +128,89 @@ export function downloadBase64File(
   anchor.click();
   removeChild.call(body, anchor);
   return true;
+}
+
+/** Closes a popover when a pointer goes down outside its wrapper on the web renderer. */
+export function listenForOutsidePress(
+  ref: { readonly current: WebElementNode | null },
+  onOutside: () => void,
+) {
+  if (Platform.OS !== "web") return () => {};
+  const { document } = webGlobals();
+  if (document?.addEventListener === undefined || document.removeEventListener === undefined) {
+    return () => {};
+  }
+  const onPointerDown = (event: WebEvent) => {
+    const node = ref.current;
+    if (node?.contains === undefined) return;
+    if (node.contains(event.target)) return;
+    onOutside();
+  };
+  document.addEventListener("pointerdown", onPointerDown);
+  return () => document.removeEventListener?.("pointerdown", onPointerDown);
+}
+
+/** Opens the browser's native date picker and writes the chosen yyyy-mm-dd value. */
+export function openNativeDatePicker(initialValue: string, onPick: (value: string) => void) {
+  if (Platform.OS !== "web") return false;
+  const { document } = webGlobals();
+  const body = document?.body;
+  const createElement = document?.createElement;
+  if (
+    createElement === undefined ||
+    body === undefined ||
+    body.appendChild === undefined ||
+    body.removeChild === undefined
+  ) {
+    return false;
+  }
+  const input = createElement("input") as DateInputElement;
+  input.type = "date";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(initialValue)) input.value = initialValue;
+  const style = input.style;
+  if (style !== undefined) {
+    style.position = "fixed";
+    style.left = "0";
+    style.top = "0";
+    style.width = "1px";
+    style.height = "1px";
+    style.opacity = "0";
+    style.pointerEvents = "none";
+  }
+  let done = false;
+  const cleanup = () => {
+    if (done) return;
+    done = true;
+    input.removeEventListener?.("change", onChange);
+    input.removeEventListener?.("blur", cleanup);
+    body.removeChild?.(input);
+  };
+  const onChange = () => {
+    const value = input.value ?? "";
+    cleanup();
+    onPick(value);
+  };
+  input.addEventListener?.("change", onChange);
+  input.addEventListener?.("blur", cleanup);
+  body.appendChild?.(input);
+  try {
+    if (input.showPicker !== undefined) {
+      input.showPicker();
+      return true;
+    }
+    input.focus?.();
+    input.click?.();
+    return true;
+  } catch {
+    try {
+      input.focus?.();
+      input.click?.();
+      return true;
+    } catch {
+      cleanup();
+      return false;
+    }
+  }
 }
 
 /** Closes the panel on Escape on the web renderer. */
