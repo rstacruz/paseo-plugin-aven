@@ -1,6 +1,6 @@
 {
   "name": "@rstacruz/paseo-aven",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browse Aven tasks in Paseo: views, queue bands, project filter, task details, and Start agent",
   "license": "MIT",
   "repository": {
