@@ -1025,15 +1025,18 @@ function renderDetailPanel(
   }
   const dates = detailSection("Dates", `<div class="detail-date-grid">${dateRows.join("")}</div>`);
 
-  const epicPill =
-    epic === null
-      ? ""
-      : `<div class="epic-pill detail-epic-pill"><span class="epic-tag">${esc(epic.tags[0] ?? "EPIC")}</span><span class="epic-title">${esc(epic.title)}</span></div>`;
+  const breadcrumb = `<div class="detail-breadcrumb">
+      <span class="detail-breadcrumb-dot" style="background:${projectColor(task.projectKey, tokens.dark)}"></span>
+      <span class="detail-breadcrumb-project">${esc(project)}</span>
+      <span class="detail-breadcrumb-sep">›</span>
+      ${
+        epic === null
+          ? `<span class="detail-breadcrumb-epic detail-breadcrumb-epic-muted">no epic</span>`
+          : `<span class="detail-breadcrumb-epic">${esc(epic.title)}</span>`
+      }
+    </div>`;
 
   const chipBits: string[] = [];
-  chipBits.push(
-    `<span class="chip"><span class="chip-dot" style="background:${projectColor(task.projectKey, tokens.dark)}"></span><span class="chip-text">${esc(project)}</span></span>`,
-  );
   for (const tag of issue.tags) {
     chipBits.push(`<span class="chip"><span class="chip-text chip-tag-text">${esc(tag)}</span></span>`);
   }
@@ -1070,7 +1073,7 @@ function renderDetailPanel(
       <div class="detail-scroll">
         <div class="detail-body">
           <div class="detail-top">
-            ${epicPill}
+            ${breadcrumb}
             <div class="detail-title">${esc(issue.title)}</div>
             <div class="detail-chips">${chipBits.join("")}</div>
           </div>
@@ -1453,7 +1456,12 @@ function screenCss() {
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
-  .detail-epic-pill { align-self: flex-start; max-width: 100%; }
+  .detail-breadcrumb { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .detail-breadcrumb-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .detail-breadcrumb-project { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail-breadcrumb-sep { color: var(--faint); font-size: 12px; line-height: 16px; flex-shrink: 0; }
+  .detail-breadcrumb-epic { color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 500; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .detail-breadcrumb-epic-muted { color: var(--faint); }
   .detail-title { color: var(--ink); font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.1px; }
   .detail-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .detail-section { display: flex; flex-direction: column; gap: 6px; }
