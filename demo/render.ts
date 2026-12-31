@@ -1945,8 +1945,8 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     },
     {
       id: "label-compact",
-      headline: "Labels right where you read",
-      sub: "Each label chip carries a remove ×; + Label opens the searchable label sheet.",
+      headline: "Edit labels from the task panel",
+      sub: "Each label chip has a remove ×; + Label opens the searchable label sheet.",
       phone: true,
       screen: renderScreen(fx, {
         compact: true,
@@ -1956,8 +1956,8 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     },
     {
       id: "label-sheet",
-      headline: "Stage labels, apply in one write",
-      sub: "Search workspace labels, create a missing one, and apply every change together.",
+      headline: "Stage labels before you save",
+      sub: "Search workspace labels, create a missing one, then press Apply to save every change.",
       phone: true,
       screen: renderScreen(fx, {
         compact: true,
