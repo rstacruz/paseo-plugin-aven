@@ -355,9 +355,18 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     setSnapshot((current) => {
       if (current === null) return current;
       const existing = current.tasks.find((task) => task.ref === issue.ref);
+      if (existing === undefined) return current;
+      const project = current.projects.find((item) => item.key === issue.projectKey);
+      const epicId = issue.epicParent?.id ?? null;
       if (
-        existing === undefined ||
-        (existing.status === issue.status && existing.priority === issue.priority)
+        existing.title === issue.title &&
+        existing.status === issue.status &&
+        existing.priority === issue.priority &&
+        existing.projectKey === issue.projectKey &&
+        existing.project === (project?.name ?? existing.project) &&
+        existing.availableAt === issue.availableAt &&
+        existing.dueOn === issue.dueOn &&
+        existing.epicId === epicId
       ) {
         return current;
       }
@@ -365,7 +374,17 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
         ...current,
         tasks: current.tasks.map((task) =>
           task.ref === issue.ref
-            ? { ...task, status: issue.status, priority: issue.priority }
+            ? {
+                ...task,
+                title: issue.title,
+                status: issue.status,
+                priority: issue.priority,
+                projectKey: issue.projectKey,
+                project: project?.name ?? task.project,
+                availableAt: issue.availableAt,
+                dueOn: issue.dueOn,
+                epicId,
+              }
             : task,
         ),
       };
@@ -524,6 +543,8 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
           nowMs={nowMs}
           workspace={workspace}
           initialIssue={detailCacheRef.current.get(selectedTask.ref) ?? null}
+          projects={snapshot?.projects ?? []}
+          tasks={snapshot?.tasks ?? []}
           widthFraction={settings.status === "ready" ? settings.values.detailWidthFraction : null}
           containerWidth={screenWidth}
           onStartAgent={selectedTask === null ? undefined : startSelectedAgent}

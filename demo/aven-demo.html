@@ -166,6 +166,32 @@
   .status-option-hint, .priority-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
   .status-option-check, .priority-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-fab { position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 26px; background: var(--fill); border: 1px solid var(--fill-top); color: var(--on-fill); display: grid; place-items: center; z-index: 84; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .edit-overlay { position: absolute; inset: 0; z-index: 95; }
+  .edit-scrim { position: absolute; inset: 0; background: var(--shade); }
+  .edit-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .edit-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .edit-ref { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
+  .edit-header-spacer { flex: 1; min-width: 4px; }
+  .edit-close { width: 32px; height: 32px; display: grid; place-items: center; color: var(--body); }
+  .edit-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .edit-field { display: flex; flex-direction: column; gap: 6px; }
+  .edit-label { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; }
+  .edit-helper { color: var(--faint); font-size: 11px; line-height: 15px; }
+  .edit-input { min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 12.5px; line-height: 17px; padding: 8px 10px; display: flex; align-items: center; }
+  .edit-pair { display: flex; align-items: center; gap: 6px; }
+  .edit-pair > .edit-trigger, .edit-date-input { flex: 1; min-width: 0; }
+  .edit-trigger { display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); padding: 7px 10px; color: var(--faint); }
+  .edit-trigger .glyph-slot { margin-top: 0; }
+  .edit-trigger-text { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .edit-clear { border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 9px; flex-shrink: 0; }
+  .edit-footer { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-footer-status { flex: 1; min-width: 0; color: var(--accent); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+  .edit-pill { border-radius: 999px; border: 1px solid; padding: 7px 12px; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
+  .edit-pill-secondary { background: var(--raised); border-color: var(--line2); color: var(--ink); font-weight: 500; }
+  .edit-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
