@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Icon, SettingsCard, SettingsSection, TextInput } from "@getpaseo/plugin/client/ui";
+import { Icon, SettingsCard, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { previewTaskPrompt, SAMPLE_TASK_PROMPT_VALUES } from "../../shared/launch";
@@ -12,6 +12,7 @@ import {
   type AvenPromptsSettings,
 } from "../../shared/settings";
 import { createSettingsStyles } from "../theme/styles";
+import { AvenSettingsSection } from "./section";
 
 export interface PromptEditorSettings {
   readonly values: AvenPromptsSettings;
@@ -77,7 +78,9 @@ function PromptEditor({ theme, compact, prompts }: PromptEditorProps) {
   };
 
   return (
-    <SettingsSection
+    <AvenSettingsSection
+      theme={theme}
+      compact={compact}
       title="Prompt template"
       info="First message prefilled in New workspace. Placeholders: {ref}, {title}, {project}."
     >
@@ -173,7 +176,7 @@ function PromptEditor({ theme, compact, prompts }: PromptEditorProps) {
           </View>
         </View>
       </SettingsCard>
-    </SettingsSection>
+    </AvenSettingsSection>
   );
 }
 

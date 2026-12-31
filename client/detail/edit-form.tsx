@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon, Modal, ScrollView, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import {
   avenEdit,
   avenIssue,
@@ -29,7 +29,7 @@ import { formatDateLabel } from "./format";
 import { PickerRow } from "./picker";
 import { PriorityPickerRows } from "./priority-picker";
 import { StatusPickerRows } from "./status-picker";
-import { listenForEscape } from "./web";
+import { listenForEscape, openNativeDatePicker } from "./web";
 
 type OpenPicker = "status" | "priority" | "project" | "epic" | null;
 
@@ -306,6 +306,49 @@ export function EditTaskSheet({
 
   const titleError = titleInvalid ? "A title is required." : null;
 
+  const pickerPopover = (content: ReactNode) => (
+    <View accessibilityRole="menu" style={styles.editPickerPopover}>
+      <ScrollView
+        style={styles.editPickerScroll}
+        contentContainerStyle={styles.editPickerScrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {content}
+      </ScrollView>
+    </View>
+  );
+
+  const dateCalendarIcon = (
+    accessibilityLabel: string,
+    value: string,
+    onChange: (next: string) => void,
+  ) => {
+    const calendarIcon = <Icon name="Calendar" size={14} color={tokens.faint} />;
+    if (Platform.OS !== "web") {
+      return (
+        <View pointerEvents="none" style={styles.editDateIcon}>
+          {calendarIcon}
+        </View>
+      );
+    }
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        disabled={saving}
+        onPress={() => {
+          openNativeDatePicker(value, onChange);
+        }}
+        style={({ pressed }) => [
+          styles.editDateIcon,
+          pressed && !saving && styles.editDateIconPressed,
+          saving && styles.editPillDisabled,
+        ]}
+      >
+        {calendarIcon}
+      </Pressable>
+    );
+  };
   const pickerTrigger = (
     label: string,
     expanded: boolean,
@@ -405,152 +448,192 @@ export function EditTaskSheet({
         {titleError === null ? null : <Text style={styles.editFieldError}>{titleError}</Text>}
       </View>
 
-      <View style={styles.editField}>
+      <View style={[styles.editField, openPicker === "status" && styles.editFieldRaised]}>
         <Text style={styles.editFieldLabel}>Status</Text>
-        {pickerTrigger(
-          `Status: ${statusLabel(draft.status)}`,
-          openPicker === "status",
-          () => setOpenPicker(openPicker === "status" ? null : "status"),
-          <>
-            <StatusGlyph status={draft.status} tokens={tokens} />
-            <Text style={styles.editTriggerText} numberOfLines={1}>
-              {statusLabel(draft.status)}
-            </Text>
-          </>,
-        )}
-        {openPicker === "status" ? (
-          <View style={styles.editPickerList}>
-            <StatusPickerRows
-              theme={theme}
-              compact={compact}
-              current={draft.status}
-              onSelect={(status) => {
-                setOpenPicker(null);
-                updateDraft({ status });
-              }}
-            />
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.editField}>
-        <Text style={styles.editFieldLabel}>Priority</Text>
-        {pickerTrigger(
-          `Priority: ${priorityLabel(draft.priority)}`,
-          openPicker === "priority",
-          () => setOpenPicker(openPicker === "priority" ? null : "priority"),
-          <>
-            <PriorityGlyph priority={draft.priority} tokens={tokens} />
-            <Text style={styles.editTriggerText} numberOfLines={1}>
-              {priorityLabel(draft.priority)}
-            </Text>
-          </>,
-        )}
-        {openPicker === "priority" ? (
-          <View style={styles.editPickerList}>
-            <PriorityPickerRows
-              theme={theme}
-              compact={compact}
-              current={draft.priority}
-              onSelect={(priority) => {
-                setOpenPicker(null);
-                updateDraft({ priority });
-              }}
-            />
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.editField}>
-        <Text style={styles.editFieldLabel}>Project · Epic</Text>
-        <View style={styles.editDateRow}>
-          <View style={styles.editDateInput}>
-            {pickerTrigger(
-              `Project: ${projectLabel}`,
-              openPicker === "project",
-              () => setOpenPicker(openPicker === "project" ? null : "project"),
-              <>
-                <View
-                  style={[
-                    styles.detailBreadcrumbDot,
-                    { backgroundColor: projectColor(draft.projectKey, tokens.dark) },
-                  ]}
-                />
-                <Text style={styles.editTriggerText} numberOfLines={1}>
-                  {projectLabel}
-                </Text>
-              </>,
-            )}
-          </View>
-          <View style={styles.editDateInput}>
-            {pickerTrigger(
-              `Epic: ${epicLabel}`,
-              openPicker === "epic",
-              () => setOpenPicker(openPicker === "epic" ? null : "epic"),
-              <>
-                <View style={[styles.detailBreadcrumbDot, { backgroundColor: tokens.epic }]} />
-                <Text style={styles.editTriggerText} numberOfLines={1}>
-                  {epicLabel}
-                </Text>
-              </>,
-            )}
-          </View>
+        <View
+          style={[
+            styles.editPickerWrap,
+            openPicker === "status" && styles.editPickerWrapOpen,
+          ]}
+        >
+          {pickerTrigger(
+            `Status: ${statusLabel(draft.status)}`,
+            openPicker === "status",
+            () => setOpenPicker(openPicker === "status" ? null : "status"),
+            <>
+              <StatusGlyph status={draft.status} tokens={tokens} />
+              <Text style={styles.editTriggerText} numberOfLines={1}>
+                {statusLabel(draft.status)}
+              </Text>
+            </>,
+          )}
+          {openPicker === "status"
+            ? pickerPopover(
+                <StatusPickerRows
+                  theme={theme}
+                  compact={compact}
+                  current={draft.status}
+                  onSelect={(status) => {
+                    setOpenPicker(null);
+                    updateDraft({ status });
+                  }}
+                />,
+              )
+            : null}
         </View>
-        {openPicker === "project" ? (
-          <View style={styles.editPickerList}>
-            {projectOptions.map((project) => (
-              <PickerRow
-                key={project.key}
-                theme={theme}
-                compact={compact}
-                label={project.name}
-                hint={project.key}
-                selected={project.key === draft.projectKey}
-                color={projectColor(project.key, tokens.dark)}
-                onPress={() => selectProject(project.key)}
-              >
-                <View
-                  style={[
-                    styles.detailBreadcrumbDot,
-                    { backgroundColor: projectColor(project.key, tokens.dark) },
-                  ]}
-                />
-              </PickerRow>
-            ))}
+      </View>
+
+      <View style={[styles.editField, openPicker === "priority" && styles.editFieldRaised]}>
+        <Text style={styles.editFieldLabel}>Priority</Text>
+        <View
+          style={[
+            styles.editPickerWrap,
+            openPicker === "priority" && styles.editPickerWrapOpen,
+          ]}
+        >
+          {pickerTrigger(
+            `Priority: ${priorityLabel(draft.priority)}`,
+            openPicker === "priority",
+            () => setOpenPicker(openPicker === "priority" ? null : "priority"),
+            <>
+              <PriorityGlyph priority={draft.priority} tokens={tokens} />
+              <Text style={styles.editTriggerText} numberOfLines={1}>
+                {priorityLabel(draft.priority)}
+              </Text>
+            </>,
+          )}
+          {openPicker === "priority"
+            ? pickerPopover(
+                <PriorityPickerRows
+                  theme={theme}
+                  compact={compact}
+                  current={draft.priority}
+                  onSelect={(priority) => {
+                    setOpenPicker(null);
+                    updateDraft({ priority });
+                  }}
+                />,
+              )
+            : null}
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.editField,
+          (openPicker === "project" || openPicker === "epic") && styles.editFieldRaised,
+        ]}
+      >
+        <Text style={styles.editFieldLabel}>Project · Epic</Text>
+        <View
+          style={[
+            styles.editPickerWrap,
+            (openPicker === "project" || openPicker === "epic") &&
+              styles.editPickerWrapOpen,
+          ]}
+        >
+          <View style={styles.editDateRow}>
+            <View style={styles.editDateInput}>
+              {pickerTrigger(
+                `Project: ${projectLabel}`,
+                openPicker === "project",
+                () => setOpenPicker(openPicker === "project" ? null : "project"),
+                <>
+                  <View
+                    style={[
+                      styles.detailBreadcrumbDot,
+                      { backgroundColor: projectColor(draft.projectKey, tokens.dark) },
+                    ]}
+                  />
+                  <Text style={styles.editTriggerText} numberOfLines={1}>
+                    {projectLabel}
+                  </Text>
+                </>,
+              )}
+            </View>
+            <View style={styles.editDateInput}>
+              {pickerTrigger(
+                `Epic: ${epicLabel}`,
+                openPicker === "epic",
+                () => setOpenPicker(openPicker === "epic" ? null : "epic"),
+                <>
+                  <View
+                    style={[styles.detailBreadcrumbDot, { backgroundColor: tokens.epic }]}
+                  />
+                  <Text style={styles.editTriggerText} numberOfLines={1}>
+                    {epicLabel}
+                  </Text>
+                </>,
+              )}
+            </View>
           </View>
-        ) : null}
-        {openPicker === "epic" ? (
-          <View style={styles.editPickerList}>
-            <PickerRow
-              theme={theme}
-              compact={compact}
-              label="No epic"
-              hint="Remove from its epic"
-              selected={draft.epicRef === null}
-              color={tokens.faint}
-              onPress={() => selectEpic(null)}
-            >
-              <View style={[styles.detailBreadcrumbDot, { backgroundColor: tokens.faint }]} />
-            </PickerRow>
-            {epicOptions.map((epic) => (
-              <PickerRow
-                key={epic.ref}
-                theme={theme}
-                compact={compact}
-                label={epic.title}
-                hint={epic.ref}
-                selected={epic.ref === draft.epicRef}
-                color={tokens.epic}
-                onPress={() => selectEpic(epic.ref)}
-              >
-                <View style={[styles.detailBreadcrumbDot, { backgroundColor: tokens.epic }]} />
-              </PickerRow>
-            ))}
-            {epicOptions.length === 0 ? (
-              <Text style={styles.editHelper}>No epics in this project.</Text>
-            ) : null}
-          </View>
-        ) : null}
+          {openPicker === "project"
+            ? pickerPopover(
+                projectOptions.map((project) => (
+                  <PickerRow
+                    key={project.key}
+                    theme={theme}
+                    compact={compact}
+                    label={project.name}
+                    hint={project.key}
+                    selected={project.key === draft.projectKey}
+                    color={projectColor(project.key, tokens.dark)}
+                    onPress={() => selectProject(project.key)}
+                  >
+                    <View
+                      style={[
+                        styles.detailBreadcrumbDot,
+                        { backgroundColor: projectColor(project.key, tokens.dark) },
+                      ]}
+                    />
+                  </PickerRow>
+                )),
+              )
+            : null}
+          {openPicker === "epic"
+            ? pickerPopover(
+                <>
+                  <PickerRow
+                    theme={theme}
+                    compact={compact}
+                    label="No epic"
+                    hint="Remove from its epic"
+                    selected={draft.epicRef === null}
+                    color={tokens.faint}
+                    onPress={() => selectEpic(null)}
+                  >
+                    <View
+                      style={[styles.detailBreadcrumbDot, { backgroundColor: tokens.faint }]}
+                    />
+                  </PickerRow>
+                  {epicOptions.map((epic) => (
+                    <PickerRow
+                      key={epic.ref}
+                      theme={theme}
+                      compact={compact}
+                      label={epic.title}
+                      hint={epic.ref}
+                      selected={epic.ref === draft.epicRef}
+                      color={tokens.epic}
+                      onPress={() => selectEpic(epic.ref)}
+                    >
+                      <View
+                        style={[
+                          styles.detailBreadcrumbDot,
+                          { backgroundColor: tokens.epic },
+                        ]}
+                      />
+                    </PickerRow>
+                  ))}
+                  {epicOptions.length === 0 ? (
+                    <Text style={[styles.editHelper, styles.editPickerEmpty]}>
+                      No epics in this project.
+                    </Text>
+                  ) : null}
+                </>,
+              )
+            : null}
+        </View>
       </View>
 
       <View style={styles.editField}>
@@ -559,17 +642,22 @@ export function EditTaskSheet({
           Current: {baseline.availableAt === null ? "From now" : formatDateLabel(baseline.availableAt)}
         </Text>
         <View style={styles.editDateRow}>
-          <TextInput
-            accessibilityLabel="Available"
-            style={[styles.editInput, styles.editDateInput]}
-            value={draft.availableAt}
-            onChangeText={(value) => updateDraft({ availableAt: value })}
-            placeholder="YYYY-MM-DD or tomorrow"
-            placeholderTextColor={tokens.faint}
-            editable={!saving}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+          <View style={styles.editDateInput}>
+            <TextInput
+              accessibilityLabel="Available"
+              style={[styles.editInput, styles.editDateTextInput]}
+              value={draft.availableAt}
+              onChangeText={(value) => updateDraft({ availableAt: value })}
+              placeholder="YYYY-MM-DD or tomorrow"
+              placeholderTextColor={tokens.faint}
+              editable={!saving}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {dateCalendarIcon("Pick available date", draft.availableAt, (value) =>
+              updateDraft({ availableAt: value }),
+            )}
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Set available from now"
@@ -592,17 +680,22 @@ export function EditTaskSheet({
           Current: {baseline.dueOn === null ? "Set date" : formatDateLabel(baseline.dueOn)}
         </Text>
         <View style={styles.editDateRow}>
-          <TextInput
-            accessibilityLabel="Due"
-            style={[styles.editInput, styles.editDateInput]}
-            value={draft.dueOn}
-            onChangeText={(value) => updateDraft({ dueOn: value })}
-            placeholder="YYYY-MM-DD or tomorrow"
-            placeholderTextColor={tokens.faint}
-            editable={!saving}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+          <View style={styles.editDateInput}>
+            <TextInput
+              accessibilityLabel="Due"
+              style={[styles.editInput, styles.editDateTextInput]}
+              value={draft.dueOn}
+              onChangeText={(value) => updateDraft({ dueOn: value })}
+              placeholder="YYYY-MM-DD or tomorrow"
+              placeholderTextColor={tokens.faint}
+              editable={!saving}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {dateCalendarIcon("Pick due date", draft.dueOn, (value) =>
+              updateDraft({ dueOn: value }),
+            )}
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Clear due date"
@@ -708,10 +801,23 @@ export function EditTaskSheet({
         title="Edit task"
         open
         onOpenChange={(open) => {
-          if (!open) requestClose();
+          if (open) return;
+          if (openPicker !== null) {
+            setOpenPicker(null);
+            return;
+          }
+          requestClose();
         }}
       >
         <Modal.Content contentContainerStyle={styles.editModalContent}>
+          {openPicker !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close picker"
+              onPress={() => setOpenPicker(null)}
+              style={styles.editPickerScrim}
+            />
+          ) : null}
           <View style={styles.editCompactHeader}>
             <Text style={styles.editHeaderRef}>{baseline.ref}</Text>
           </View>
@@ -729,10 +835,24 @@ export function EditTaskSheet({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Close edit form"
-        onPress={requestClose}
+        onPress={() => {
+          if (openPicker !== null) {
+            setOpenPicker(null);
+            return;
+          }
+          requestClose();
+        }}
         style={styles.editScrim}
       />
       <View accessibilityLabel="Edit task" style={styles.editSheet}>
+        {openPicker !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close picker"
+            onPress={() => setOpenPicker(null)}
+            style={styles.editPickerScrim}
+          />
+        ) : null}
         <View style={styles.editHeader}>
           <Text style={styles.editHeaderTitle}>Edit task</Text>
           <Text style={styles.editHeaderRef}>{baseline.ref}</Text>
