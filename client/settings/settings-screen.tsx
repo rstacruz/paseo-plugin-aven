@@ -263,7 +263,7 @@ function AvenSettingsContent({
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.column}>
-        <View style={{ gap: 4 }}>
+        <View style={styles.titleBlock}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>Aven</Text>
             <View style={styles.hostPill} accessibilityLabel={`Settings for host ${host.label}`}>
@@ -434,28 +434,32 @@ function AvenSettingsContent({
                 <Text style={styles.mappingCode}>~</Text> is expanded and paths are resolved
                 before comparing.
               </Text>
-              <View style={styles.mappingBullet}>
-                <Text style={styles.mappingBulletDot}>•</Text>
-                <Text style={styles.mappingBulletText}>
-                  One match preselects that Paseo project.
-                </Text>
-              </View>
-              <View style={styles.mappingBullet}>
-                <Text style={styles.mappingBulletDot}>•</Text>
-                <Text style={styles.mappingBulletText}>
-                  Several matches list only those projects so you can pick the target.
-                </Text>
-              </View>
-              <View style={styles.mappingBullet}>
-                <Text style={styles.mappingBulletDot}>•</Text>
-                <Text style={styles.mappingBulletText}>
-                  No match lists every Paseo project and preselects the default above.
-                </Text>
+              <View style={styles.mappingList}>
+                <View style={styles.mappingBullet}>
+                  <Text style={styles.mappingBulletDot}>•</Text>
+                  <Text style={styles.mappingBulletText}>
+                    One match preselects that Paseo project.
+                  </Text>
+                </View>
+                <View style={styles.mappingBullet}>
+                  <Text style={styles.mappingBulletDot}>•</Text>
+                  <Text style={styles.mappingBulletText}>
+                    Several matches list only those projects so you can pick the target.
+                  </Text>
+                </View>
+                <View style={styles.mappingBullet}>
+                  <Text style={styles.mappingBulletDot}>•</Text>
+                  <Text style={styles.mappingBulletText}>
+                    No match lists every Paseo project and preselects the default above.
+                  </Text>
+                </View>
               </View>
               <Text style={styles.mappingParagraph}>Add or change a mapping on the host:</Text>
-              <Text style={styles.mappingCode}>
-                {"aven project path add <project> <path>"}
-              </Text>
+              <View style={styles.codeBlock}>
+                <Text style={styles.codeBlockText}>
+                  {"aven project path add <project> <path>"}
+                </Text>
+              </View>
               <Text style={styles.helper}>
                 Mappings live in Aven; the plugin only reads project paths.
               </Text>
