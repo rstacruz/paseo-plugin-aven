@@ -189,6 +189,42 @@ describe("Aven demo", () => {
     assert.ok(picker.includes('aria-checked="true"'), "current status is selected");
   });
 
+  it("renders label chips with remove buttons and the staged label sheet", () => {
+    const detail = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      nowSeconds,
+    });
+    assert.ok(detail.includes('aria-label="Remove label security"'), "label chip has a remove button");
+    assert.ok(detail.includes('aria-label="Add label"'), "detail has an add label button");
+    assert.ok(detail.includes(">+ Label<"), "add label chip shows its label");
+    assert.ok(!detail.includes("label-popover"), "closed label editor has no popover");
+
+    const compact = renderScreen(fixture, {
+      compact: true,
+      selectedRef: "API-83",
+      issue: { ...issueFixture, labels: ["incident-triage", "security"], notes: [], related: [] },
+    });
+    assert.ok(compact.includes('aria-label="Remove label incident-triage"'));
+    assert.ok(compact.includes('aria-label="Remove label security"'));
+    assert.ok(compact.includes(">+ Label<"));
+    assert.ok(!compact.includes('class="label-sheet"'), "closed label editor has no sheet");
+
+    const sheet = renderScreen(fixture, {
+      compact: true,
+      selectedRef: "API-83",
+      issue: { ...issueFixture, labels: ["incident-triage", "security"], notes: [], related: [] },
+      labelSheet: true,
+      labelQuery: "incident",
+    });
+    assert.ok(sheet.includes('class="label-sheet"'), "open label sheet renders");
+    assert.ok(sheet.includes('class="label-search label-search-value"'), "search shows the query");
+    assert.ok(sheet.includes("Create 'incident'"), "sheet offers creating the missing label");
+    assert.ok(sheet.includes('aria-label="Apply label changes"'), "sheet has an apply button");
+    assert.ok(sheet.includes('aria-label="Cancel"'), "sheet has a cancel button");
+    assert.ok(sheet.includes('aria-checked="true"'), "current label is checked");
+  });
+
   it("covers every catalogue frame and the project filter", () => {
     for (const id of [
       "overview",
@@ -202,6 +238,8 @@ describe("Aven demo", () => {
       "priority-saved",
       "edit-form",
       "start-agent",
+      "label-compact",
+      "label-sheet",
     ]) {
       assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);
     }

@@ -255,6 +255,8 @@ export const avenIssuePatchSchema = z
     availableAt: z.string().trim().min(1).nullable().optional(),
     dueOn: z.string().trim().min(1).nullable().optional(),
     epic: z.object({ ref: z.string().trim().min(1) }).nullable().optional(),
+    labelsAdd: z.array(z.string().trim().min(1)).optional(),
+    labelsRemove: z.array(z.string().trim().min(1)).optional(),
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     message: "patch must include at least one field",
@@ -284,6 +286,37 @@ export const avenEdit = defineRpc({
   name: "aven.edit",
   input: avenEditInputSchema,
   output: avenEditOutputSchema,
+});
+
+export const avenLabelListInputSchema = z.object({
+  action: z.literal("list"),
+  workspace: z.string().trim().min(1).optional(),
+  search: z.string().trim().min(1).optional(),
+  limit: z.number().int().positive().optional(),
+});
+
+export const avenLabelCreateInputSchema = z.object({
+  action: z.literal("create"),
+  workspace: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(1),
+});
+
+export const avenLabelsInputSchema = z.discriminatedUnion("action", [
+  avenLabelListInputSchema,
+  avenLabelCreateInputSchema,
+]);
+export type AvenLabelsInput = z.output<typeof avenLabelsInputSchema>;
+
+export const avenLabelsOutputSchema = z.object({
+  labels: z.array(z.string()),
+  created: z.string().optional(),
+});
+export type AvenLabelsOutput = z.output<typeof avenLabelsOutputSchema>;
+
+export const avenLabels = defineRpc({
+  name: "aven.labels",
+  input: avenLabelsInputSchema,
+  output: avenLabelsOutputSchema,
 });
 
 export const avenAttachmentPayloadSchema = z.object({

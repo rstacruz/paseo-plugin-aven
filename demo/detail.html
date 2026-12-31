@@ -17,6 +17,7 @@
     --faint: #a09b93;
     --line: #2c2a27;
     --line2: #4b4946;
+    --chrome: #232220;
     --accent: #b68af5;
     --tint: #2e2735;
     --tint-line: #5e4d71;
@@ -127,6 +128,25 @@
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
+  .chip-remove { display: grid; place-items: center; width: 14px; height: 14px; margin-right: -3px; border-radius: 7px; color: var(--faint); flex-shrink: 0; }
+  .chip-add { padding: 0 7px; color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
+  .label-editor-wrap { position: relative; display: inline-flex; align-items: center; }
+  .label-popover { position: absolute; top: 26px; left: 0; width: 288px; z-index: 95; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .label-editor { display: flex; flex-direction: column; gap: 6px; }
+  .label-search { display: flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--page); color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-search-value { color: var(--body); }
+  .label-list { display: flex; flex-direction: column; gap: 1px; max-height: 240px; overflow: hidden; }
+  .label-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; }
+  .label-check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--line2); background: var(--page); display: grid; place-items: center; flex-shrink: 0; }
+  .label-check-on { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); }
+  .label-option-text { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-create { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; color: var(--accent); font-size: 12.5px; line-height: 16px; font-weight: 600; }
+  .label-create-icon { display: grid; place-items: center; width: 15px; flex-shrink: 0; }
+  .label-empty { color: var(--faint); font-size: 11.5px; line-height: 15px; padding: 8px; }
+  .label-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .label-pill { border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 6px 12px; }
+  .label-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
+  .label-pill-disabled { opacity: 0.45; }
   .img-ic { display: grid; place-items: center; color: var(--muted); }
   .cue { color: var(--faint); font-size: 10.5px; line-height: 14px; font-weight: 500; white-space: nowrap; }
   .cue-warn { color: var(--warn); }
@@ -137,6 +157,15 @@
   .empty-title { color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
   .detail-scrim { position: absolute; inset: 0; z-index: 75; background: var(--shade); }
   .detail-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; z-index: 80; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .detail-panel.compact { left: 0; width: auto; border-left: 0; background: var(--page); box-shadow: none; }
+  .detail-panel.compact .detail-header { padding: 8px 12px; background: var(--chrome); }
+  .detail-panel.compact .detail-body { padding: 13px 14px 22px; }
+  .screen.compact { width: 390px; height: 844px; background: var(--page); }
+  .label-scrim { position: absolute; inset: 0; z-index: 95; background: var(--shade); }
+  .label-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 96; background: var(--pop); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 12px 12px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -12px 30px rgba(0,0,0,0.35); }
+  .label-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
+  .label-sheet-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .label-sheet-close { display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); }
   .detail-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 2; }
   .detail-header { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .detail-header-spacer { flex: 1; min-width: 4px; }
@@ -303,165 +332,9 @@
 </head>
 <body>
 <div class="detail-mode" data-mode="compact">
-  <div class="screen detail-compact">
-    <div class="header">
-      <div class="header-row">
-        <div class="brand">
-          <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-          <span class="brand-title">Aven</span>
-        </div>
-        <div class="search-column"><div class="search-wrap"><span class="search-input">Search title, ref, labels, metadata…</span></div></div>
-        <div class="header-right">
-          <span class="as-of">as of just now</span>
-          <span class="icon-button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>
-          <span class="icon-button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></span>
-        </div>
-      </div>
-    </div>
-    <div class="toolbar">
-      <div class="tabs-row">
-        <div class="tabs">
-          <span class="tab tab-active" aria-label="Ready, 9">
-        <span class="tab-text active">Ready</span>
-        <span class="tab-count active">9</span>
-      </span><span class="tab" aria-label="Queue, 11">
-        <span class="tab-text">Queue</span>
-        <span class="tab-count">11</span>
-      </span><span class="tab" aria-label="Backlog, 1">
-        <span class="tab-text">Backlog</span>
-        <span class="tab-count">1</span>
-      </span>
-          <div class="more-wrap">
-            <span class="more-button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
-            
-          </div>
-        </div>
-        <div class="filter-controls">
-          <div class="dropdown-wrap"><div class="control-button"><span class="control-text">All projects</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
-          <div class="dropdown-wrap">
-            <div class="control-button"><span class="control-text">By queue</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-            
-          </div>
-          <div class="dropdown-wrap">
-            <div class="control-button"><span class="control-text">Queue order</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-            
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="body">
-      <div class="list-wrap"><div class="group-section">
-          <div class="group-head">
-      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  <div class="screen compact detail-compact">
+    <div class="detail-panel compact" aria-label="Task details">
       
-      <span class="group-name">Needs action</span>
-      <span class="group-count">4</span>
-    </div><div class="row row-first">
-      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
-      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Resolve pricing table sync conflict</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-142" title="Copy WEB-142"><span class="chip-text">WEB-142</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">pricing</span></span><span class="cue cue-bad">Conflict</span></div>
-      <div class="row-age">2h</div>
-    </div><div class="row">
-      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
-      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Ship onboarding checklist</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-118" title="Copy WEB-118"><span class="chip-text">WEB-118</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">growth</span></span><span class="cue cue-warn">Due today</span></div>
-      <div class="row-age">3h</div>
-    </div><div class="row">
-      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
-      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Refactor search indexer</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-79" title="Copy API-79"><span class="chip-text">API-79</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">search</span></span><span class="cue cue-warn">No activity for 9d</span></div>
-      <div class="row-age">9d</div>
-    </div><div class="row">
-      <span class="glyph-slot" aria-label="urgent"><span class="pg-urgent"><i></i><i></i></span></span>
-      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Approve migration for the orders table</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-87" title="Copy API-87"><span class="chip-text">API-87</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">backend</span></span></div>
-      <div class="row-age">12m</div>
-    </div>
-        </div><div class="group-section">
-          <div class="group-head">
-      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-      
-      <span class="group-name">Available</span>
-      <span class="group-count">1</span>
-    </div><div class="row row-first">
-      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
-      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Add rate limiting to the upload endpoint</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-83" title="Copy API-83"><span class="chip-text">API-83</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span><span class="cue cue-good">Available since 2h</span><span class="chip"><span class="img-ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span class="chip-text">2</span></span></div>
-      <div class="row-age">2h</div>
-    </div>
-        </div><div class="group-section">
-          <div class="group-head">
-      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-      
-      <span class="group-name">Focus</span>
-      <span class="group-count">2</span>
-    </div><div class="row row-first">
-      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
-      <span class="glyph-slot" aria-label="active"><span class="sg-ring" style="border:1.5px solid #d9851f"><i style="background:#d9851f"></i></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Build settings empty state</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-131" title="Copy WEB-131"><span class="chip-text">WEB-131</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">design</span></span></div>
-      <div class="row-age">45m</div>
-    </div><div class="row">
-      <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
-      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Fix flaky login test on Android</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy MOB-42" title="Copy MOB-42"><span class="chip-text">MOB-42</span></span><span class="chip"><span class="chip-dot" style="background:#ffcf57"></span><span class="chip-text">Mobile</span></span><span class="chip"><span class="chip-text chip-tag-text">quality</span></span></div>
-      <div class="row-age">3h</div>
-    </div>
-        </div><div class="group-section">
-          <div class="group-head">
-      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-      
-      <span class="group-name">Medium priority</span>
-      <span class="group-count">1</span>
-    </div><div class="row row-first">
-      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
-      <span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Write API pagination guide</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-71" title="Copy API-71"><span class="chip-text">API-71</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">docs</span></span></div>
-      <div class="row-age">5h</div>
-    </div>
-        </div><div class="group-section">
-          <div class="group-head">
-      <span class="group-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-      
-      <span class="group-name">Triage</span>
-      <span class="group-count">1</span>
-    </div><div class="row row-first">
-      <span class="glyph-slot" aria-label="low"><span class="pg-bars"><i style="height:5px;background:#a09b93;opacity:1"></i><i style="height:9px;background:#a09b93;opacity:0.25"></i><i style="height:12px;background:#a09b93;opacity:0.25"></i></span></span>
-      <span class="glyph-slot" aria-label="inbox"><span class="sg-ring" style="border:1.5px dotted #b68af5"></span></span>
-      <div class="row-title-col">
-        <div class="title-line"><span class="row-title">Investigate slow dashboard load</span></div>
-      </div>
-      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-120" title="Copy WEB-120"><span class="chip-text">WEB-120</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">performance</span></span></div>
-      <div class="row-age">30m</div>
-    </div>
-        </div></div>
-    </div>
-    <div class="detail-scrim"></div>
-    <div class="detail-panel" aria-label="Task details">
-      <div class="detail-resize-handle"></div>
       <div class="detail-header">
         <span class="detail-icon-button" role="button" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
         <span class="detail-ref-text">API-83</span>
@@ -490,7 +363,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -567,9 +440,7 @@
         </div>
       </div>
       <span class="detail-fab" role="button" aria-label="Edit task"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
-    </div>
-    
-  </div>
+    </div></div>
 </div>
 <div class="detail-mode" data-mode="wide">
   <div class="screen detail-wide">
@@ -759,7 +630,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -1028,7 +899,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>

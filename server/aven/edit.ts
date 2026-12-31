@@ -21,6 +21,15 @@ function fail(code: AvenError["code"], message: string) {
   return { ok: false, error: new AvenError({ code, message }) } as const;
 }
 
+function cleanLabels(labels: readonly string[] | undefined) {
+  if (labels === undefined) return undefined;
+  const cleaned = labels.flatMap((label) => {
+    const trimmed = label.trim();
+    return trimmed.length > 0 ? [trimmed] : [];
+  });
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
 function classifyEditError(error: AvenError, ref: string) {
   const refError = classifyCliError(error, ref);
   if (refError !== error) return refError;
@@ -35,7 +44,7 @@ function classifyEditError(error: AvenError, ref: string) {
     });
   }
   if (
-    /error (?:invalid-|unknown-project|ambiguous-|available-at-empty|due-empty)/.test(stderr)
+    /error (?:invalid-|unknown-project|ambiguous-|available-at-empty|due-empty)\b/.test(stderr)
   ) {
     return new AvenError({
       code: "invalid-input",
@@ -68,6 +77,8 @@ function classifyEditError(error: AvenError, ref: string) {
 }
 
 function buildApplied(patch: AvenIssuePatch) {
+  const labelsAdd = cleanLabels(patch.labelsAdd);
+  const labelsRemove = cleanLabels(patch.labelsRemove);
   return {
     ...(patch.title !== undefined && { title: patch.title }),
     ...(patch.status !== undefined && { status: patch.status }),
@@ -76,6 +87,8 @@ function buildApplied(patch: AvenIssuePatch) {
     ...(patch.availableAt !== undefined && { availableAt: patch.availableAt }),
     ...(patch.dueOn !== undefined && { dueOn: patch.dueOn }),
     ...(patch.epic !== undefined && { epic: patch.epic }),
+    ...(labelsAdd !== undefined && { labelsAdd }),
+    ...(labelsRemove !== undefined && { labelsRemove }),
   } satisfies AvenIssuePatch;
 }
 
@@ -93,6 +106,8 @@ function editFlags(applied: AvenIssuePatch) {
   }
   if (applied.status !== undefined) args.push("--status", applied.status);
   if (applied.priority !== undefined) args.push("--priority", applied.priority);
+  for (const label of applied.labelsAdd ?? []) args.push("--label", label);
+  for (const label of applied.labelsRemove ?? []) args.push("--remove-label", label);
   return args;
 }
 

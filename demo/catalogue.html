@@ -17,6 +17,7 @@
     --faint: #a09b93;
     --line: #2c2a27;
     --line2: #4b4946;
+    --chrome: #232220;
     --accent: #b68af5;
     --tint: #2e2735;
     --tint-line: #5e4d71;
@@ -127,6 +128,25 @@
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
+  .chip-remove { display: grid; place-items: center; width: 14px; height: 14px; margin-right: -3px; border-radius: 7px; color: var(--faint); flex-shrink: 0; }
+  .chip-add { padding: 0 7px; color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
+  .label-editor-wrap { position: relative; display: inline-flex; align-items: center; }
+  .label-popover { position: absolute; top: 26px; left: 0; width: 288px; z-index: 95; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .label-editor { display: flex; flex-direction: column; gap: 6px; }
+  .label-search { display: flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--page); color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-search-value { color: var(--body); }
+  .label-list { display: flex; flex-direction: column; gap: 1px; max-height: 240px; overflow: hidden; }
+  .label-option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; }
+  .label-check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--line2); background: var(--page); display: grid; place-items: center; flex-shrink: 0; }
+  .label-check-on { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); }
+  .label-option-text { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-create { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; border-radius: 7px; color: var(--accent); font-size: 12.5px; line-height: 16px; font-weight: 600; }
+  .label-create-icon { display: grid; place-items: center; width: 15px; flex-shrink: 0; }
+  .label-empty { color: var(--faint); font-size: 11.5px; line-height: 15px; padding: 8px; }
+  .label-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .label-pill { border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 6px 12px; }
+  .label-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
+  .label-pill-disabled { opacity: 0.45; }
   .img-ic { display: grid; place-items: center; color: var(--muted); }
   .cue { color: var(--faint); font-size: 10.5px; line-height: 14px; font-weight: 500; white-space: nowrap; }
   .cue-warn { color: var(--warn); }
@@ -137,6 +157,15 @@
   .empty-title { color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
   .detail-scrim { position: absolute; inset: 0; z-index: 75; background: var(--shade); }
   .detail-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; z-index: 80; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .detail-panel.compact { left: 0; width: auto; border-left: 0; background: var(--page); box-shadow: none; }
+  .detail-panel.compact .detail-header { padding: 8px 12px; background: var(--chrome); }
+  .detail-panel.compact .detail-body { padding: 13px 14px 22px; }
+  .screen.compact { width: 390px; height: 844px; background: var(--page); }
+  .label-scrim { position: absolute; inset: 0; z-index: 95; background: var(--shade); }
+  .label-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 96; background: var(--pop); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 12px 12px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -12px 30px rgba(0,0,0,0.35); }
+  .label-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
+  .label-sheet-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .label-sheet-close { display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); }
   .detail-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 2; }
   .detail-header { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
   .detail-header-spacer { flex: 1; min-width: 4px; }
@@ -309,7 +338,9 @@
   .frame h2 { font-size: 50px; font-weight: 700; letter-spacing: -.025em; line-height: 1.06; margin: 24px 0 0; text-wrap: pretty; color: #f7f8fa; }
   .frame .lede { margin: 20px 0 0; font-size: 19px; line-height: 1.48; color: #9aa1ad; max-width: 430px; text-wrap: pretty; }
   .frame .shot { position: absolute; right: 72px; top: 50%; transform: translateY(-50%); width: 960px; }
+  .frame .shot.phone { width: 390px; right: 220px; }
   .frame .screen.catalogue { border-radius: 18px; border: 1px solid #2a2d35; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .45); }
+  .frame .screen.compact { border-radius: 26px; border: 1px solid #2a2d35; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .45); }
 
 </style>
 </head>
@@ -1031,7 +1062,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -1312,7 +1343,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -1590,7 +1621,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -1868,7 +1899,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -2146,7 +2177,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -2417,7 +2448,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -2695,7 +2726,7 @@
       <span class="detail-breadcrumb-epic">Reliability hardening</span>
     </div>
             <div class="detail-title">Add rate limiting to the upload endpoint</div>
-            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span></div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
           </div>
           <div class="detail-section">
       <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
@@ -3052,6 +3083,253 @@ Run `aven show API-83 --full` for details, add notes with `aven note API-83`, an
       </div>
     </div>
   </div>
+    </div>
+  </section>
+
+  <!-- Frame: label-compact -->
+  <section class="frame" id="label-compact">
+    <div class="copy">
+      <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg></span><strong>Aven</strong><span>task workspace for Paseo</span></p>
+      <h2>Edit labels from the task panel</h2>
+      <p class="lede">Each label chip has a remove ×; + Label opens the searchable label sheet.</p>
+    </div>
+    <div class="shot phone">
+      <div class="screen compact">
+    <div class="detail-panel compact" aria-label="Task details">
+      
+      <div class="detail-header">
+        <span class="detail-icon-button" role="button" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
+        <span class="detail-ref-text">API-83</span>
+        <div class="detail-header-spacer"></div>
+        <div class="detail-priority-wrap">
+          <span class="detail-icon-button detail-priority-button" role="button" aria-label="Priority: High" aria-expanded="false"><span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span></span>
+          
+        </div>
+        <div class="detail-status-wrap">
+          <span class="status-pill" role="button" aria-label="Status: Todo" style="background:rgba(182, 138, 245, 0.14);border-color:rgba(182, 138, 245, 0.36)"><span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span><span class="status-pill-text">Todo</span><span class="status-pill-chev" style="color:#b68af5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span>
+          
+        </div>
+        <div class="detail-more-wrap">
+          <span class="detail-icon-button" role="button" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          
+        </div>
+        
+      </div>
+      <div class="detail-scroll">
+        <div class="detail-body">
+          <div class="detail-top">
+            <div class="detail-breadcrumb">
+      <span class="detail-breadcrumb-dot" style="background:#ff745c"></span>
+      <span class="detail-breadcrumb-project">API Server</span>
+      <span class="detail-breadcrumb-sep">›</span>
+      <span class="detail-breadcrumb-epic">Reliability hardening</span>
+    </div>
+            <div class="detail-title">Add rate limiting to the upload endpoint</div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">incident-triage</span><span class="chip-remove" role="button" aria-label="Remove label incident-triage"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="false">+ Label</span></span></div>
+          </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Owner</span><span class="kv-value">Platform</span></div><div class="kv-row"><span class="kv-key">Estimate</span><span class="kv-value">3d</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Links</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Issue</span><span class="kv-link">github.com/acme/api-server/issues/214</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Description</span></div>
+      <div class="md-box"><div class="md-blocks"><div class="md-heading md-heading-large">Context</div><div class="md-paragraph">Uploads currently share a single limit across all endpoints.</div><div class="md-list"><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Limit each API key to 60 uploads per minute</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Return <code class="md-code">429</code> with a <code class="md-code">Retry-After</code> header</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Keep the existing burst allowance for trusted clients</span></div></div><div class="md-paragraph">See <span class="md-link">API guidelines</span>.</div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dependencies</span></div>
+      <div class="detail-subhead">Blocked by</div>
+        <div class="detail-task-list"><div class="detail-task-row detail-task-row-first">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="done"><span class="sg-done" style="background:#a09b93">✓</span></span>
+      <span class="detail-task-title">Add smoke tests for billing</span>
+      
+      <span class="detail-task-ref">API-60</span>
+    </div></div>
+    </div>
+          
+          
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Attachments</span><span class="detail-section-count">· 3</span></div>
+      <div class="detail-attachment-block"><div class="attachment-gallery"><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:1200/720"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+        <rect width="240" height="144" fill="#151822"/>
+        <g stroke="#262c3a" stroke-width="1">
+          <line x1="20" y1="28" x2="224" y2="28"/>
+          <line x1="20" y1="54" x2="224" y2="54"/>
+          <line x1="20" y1="80" x2="224" y2="80"/>
+          <line x1="20" y1="106" x2="224" y2="106"/>
+        </g>
+        <path d="M20 106 C 40 104 50 102 66 88 C 82 74 92 42 108 36 C 124 30 140 78 158 96 C 176 112 200 110 224 108" fill="none" stroke="#5cb5ff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M20 106 C 40 105 52 105 68 104 C 84 103 96 104 112 104 C 130 105 144 106 162 106 C 184 107 204 107 224 107" fill="none" stroke="#b68af5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+        <rect x="20" y="12" width="70" height="6" rx="3" fill="#3a4052"/>
+      </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">rate-limit-chart.png</div>
+            <div class="attachment-alt">Uploads per minute before and after limiting</div>
+            <div class="attachment-meta">1200×720 · 180.0 KiB</div>
+          </div>
+        </div><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:900/600"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="144" fill="#181b23"/>
+      <rect x="26" y="20" width="188" height="104" rx="10" fill="#11141b" stroke="#2c3342"/>
+      <circle cx="42" cy="38" r="4" fill="#e8595c"/>
+      <text x="56" y="42" font-family="ui-monospace, monospace" font-size="10" fill="#e8595c">429 Too Many Requests</text>
+      <rect x="40" y="58" width="110" height="6" rx="3" fill="#3a4052"/>
+      <rect x="40" y="72" width="150" height="6" rx="3" fill="#2b3140"/>
+      <rect x="40" y="90" width="86" height="16" rx="5" fill="#2a2438" stroke="#5b4b7c"/>
+      <text x="49" y="102" font-family="ui-monospace, monospace" font-size="9" fill="#c8b6ee">Retry-After: 60</text>
+    </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">429-response.png</div>
+            <div class="attachment-alt">Sample 429 response with Retry-After header</div>
+            <div class="attachment-meta">900×600 · 94.2 KiB</div>
+          </div>
+        </div></div><div class="attachment-list"><div class="attachment-row attachment-row-first">
+          <span class="attachment-file-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+          <span class="attachment-file-name">rate-limit-notes.pdf</span>
+          <span class="attachment-file-meta">application/pdf · 47.1 KiB</span>
+          <span class="attachment-file-ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>
+        </div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dates</span></div>
+      <div class="detail-date-grid"><div class="detail-date-row"><span class="detail-date-label">Created</span><span class="detail-date-value">Dec 17, 2026</span></div><div class="detail-date-row"><span class="detail-date-label">Updated</span><span class="detail-date-value">Dec 23, 2026 · 2h ago</span></div><div class="detail-date-row"><span class="detail-date-label">Available</span><span class="detail-date-value">Dec 23, 2026</span></div></div>
+    </div>
+        </div>
+      </div>
+      <span class="detail-fab" role="button" aria-label="Edit task"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
+    </div></div>
+    </div>
+  </section>
+
+  <!-- Frame: label-sheet -->
+  <section class="frame" id="label-sheet">
+    <div class="copy">
+      <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg></span><strong>Aven</strong><span>task workspace for Paseo</span></p>
+      <h2>Stage labels before you save</h2>
+      <p class="lede">Search workspace labels, create a missing one, then press Apply to save every change.</p>
+    </div>
+    <div class="shot phone">
+      <div class="screen compact">
+    <div class="detail-panel compact" aria-label="Task details">
+      
+      <div class="detail-header">
+        <span class="detail-icon-button" role="button" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
+        <span class="detail-ref-text">API-83</span>
+        <div class="detail-header-spacer"></div>
+        <div class="detail-priority-wrap">
+          <span class="detail-icon-button detail-priority-button" role="button" aria-label="Priority: High" aria-expanded="false"><span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span></span>
+          
+        </div>
+        <div class="detail-status-wrap">
+          <span class="status-pill" role="button" aria-label="Status: Todo" style="background:rgba(182, 138, 245, 0.14);border-color:rgba(182, 138, 245, 0.36)"><span class="glyph-slot" aria-label="todo"><span class="sg-ring" style="border:1.5px solid #b68af5"></span></span><span class="status-pill-text">Todo</span><span class="status-pill-chev" style="color:#b68af5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span>
+          
+        </div>
+        <div class="detail-more-wrap">
+          <span class="detail-icon-button" role="button" aria-label="More actions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          
+        </div>
+        
+      </div>
+      <div class="detail-scroll">
+        <div class="detail-body">
+          <div class="detail-top">
+            <div class="detail-breadcrumb">
+      <span class="detail-breadcrumb-dot" style="background:#ff745c"></span>
+      <span class="detail-breadcrumb-project">API Server</span>
+      <span class="detail-breadcrumb-sep">›</span>
+      <span class="detail-breadcrumb-epic">Reliability hardening</span>
+    </div>
+            <div class="detail-title">Add rate limiting to the upload endpoint</div>
+            <div class="detail-chips"><span class="chip"><span class="chip-text chip-tag-text">backend</span></span><span class="chip"><span class="chip-text chip-tag-text">api</span></span><span class="chip"><span class="chip-text chip-tag-text">incident-triage</span><span class="chip-remove" role="button" aria-label="Remove label incident-triage"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="chip"><span class="chip-text chip-tag-text">security</span><span class="chip-remove" role="button" aria-label="Remove label security"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span><span class="label-editor-wrap"><span class="chip chip-add" role="button" aria-label="Add label" aria-expanded="true">+ Label</span></span></div>
+          </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Metadata</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Owner</span><span class="kv-value">Platform</span></div><div class="kv-row"><span class="kv-key">Estimate</span><span class="kv-value">3d</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Links</span></div>
+      <div class="kv-table"><div class="kv-row kv-row-first"><span class="kv-key">Issue</span><span class="kv-link">github.com/acme/api-server/issues/214</span></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Description</span></div>
+      <div class="md-box"><div class="md-blocks"><div class="md-heading md-heading-large">Context</div><div class="md-paragraph">Uploads currently share a single limit across all endpoints.</div><div class="md-list"><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Limit each API key to 60 uploads per minute</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Return <code class="md-code">429</code> with a <code class="md-code">Retry-After</code> header</span></div><div class="md-list-row" style="padding-left:0px"><span class="md-list-marker">•</span><span class="md-list-text">Keep the existing burst allowance for trusted clients</span></div></div><div class="md-paragraph">See <span class="md-link">API guidelines</span>.</div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dependencies</span></div>
+      <div class="detail-subhead">Blocked by</div>
+        <div class="detail-task-list"><div class="detail-task-row detail-task-row-first">
+      <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
+      <span class="glyph-slot" aria-label="done"><span class="sg-done" style="background:#a09b93">✓</span></span>
+      <span class="detail-task-title">Add smoke tests for billing</span>
+      
+      <span class="detail-task-ref">API-60</span>
+    </div></div>
+    </div>
+          
+          
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Attachments</span><span class="detail-section-count">· 3</span></div>
+      <div class="detail-attachment-block"><div class="attachment-gallery"><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:1200/720"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+        <rect width="240" height="144" fill="#151822"/>
+        <g stroke="#262c3a" stroke-width="1">
+          <line x1="20" y1="28" x2="224" y2="28"/>
+          <line x1="20" y1="54" x2="224" y2="54"/>
+          <line x1="20" y1="80" x2="224" y2="80"/>
+          <line x1="20" y1="106" x2="224" y2="106"/>
+        </g>
+        <path d="M20 106 C 40 104 50 102 66 88 C 82 74 92 42 108 36 C 124 30 140 78 158 96 C 176 112 200 110 224 108" fill="none" stroke="#5cb5ff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M20 106 C 40 105 52 105 68 104 C 84 103 96 104 112 104 C 130 105 144 106 162 106 C 184 107 204 107 224 107" fill="none" stroke="#b68af5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+        <rect x="20" y="12" width="70" height="6" rx="3" fill="#3a4052"/>
+      </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">rate-limit-chart.png</div>
+            <div class="attachment-alt">Uploads per minute before and after limiting</div>
+            <div class="attachment-meta">1200×720 · 180.0 KiB</div>
+          </div>
+        </div><div class="attachment-card">
+          <div class="attachment-frame" style="aspect-ratio:900/600"><svg viewBox="0 0 240 144" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="144" fill="#181b23"/>
+      <rect x="26" y="20" width="188" height="104" rx="10" fill="#11141b" stroke="#2c3342"/>
+      <circle cx="42" cy="38" r="4" fill="#e8595c"/>
+      <text x="56" y="42" font-family="ui-monospace, monospace" font-size="10" fill="#e8595c">429 Too Many Requests</text>
+      <rect x="40" y="58" width="110" height="6" rx="3" fill="#3a4052"/>
+      <rect x="40" y="72" width="150" height="6" rx="3" fill="#2b3140"/>
+      <rect x="40" y="90" width="86" height="16" rx="5" fill="#2a2438" stroke="#5b4b7c"/>
+      <text x="49" y="102" font-family="ui-monospace, monospace" font-size="9" fill="#c8b6ee">Retry-After: 60</text>
+    </svg></div>
+          <div class="attachment-caption">
+            <div class="attachment-name">429-response.png</div>
+            <div class="attachment-alt">Sample 429 response with Retry-After header</div>
+            <div class="attachment-meta">900×600 · 94.2 KiB</div>
+          </div>
+        </div></div><div class="attachment-list"><div class="attachment-row attachment-row-first">
+          <span class="attachment-file-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+          <span class="attachment-file-name">rate-limit-notes.pdf</span>
+          <span class="attachment-file-meta">application/pdf · 47.1 KiB</span>
+          <span class="attachment-file-ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>
+        </div></div></div>
+    </div>
+          <div class="detail-section">
+      <div class="detail-section-head"><span class="detail-section-title">Dates</span></div>
+      <div class="detail-date-grid"><div class="detail-date-row"><span class="detail-date-label">Created</span><span class="detail-date-value">Dec 17, 2026</span></div><div class="detail-date-row"><span class="detail-date-label">Updated</span><span class="detail-date-value">Dec 23, 2026 · 2h ago</span></div><div class="detail-date-row"><span class="detail-date-label">Available</span><span class="detail-date-value">Dec 23, 2026</span></div></div>
+    </div>
+        </div>
+      </div>
+      <span class="detail-fab" role="button" aria-label="Edit task"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
+    </div><div class="label-scrim"></div><div class="label-sheet" role="dialog" aria-label="Labels"><div class="label-sheet-head"><span class="label-sheet-title">Labels</span><span class="label-sheet-close" role="button" aria-label="Close labels"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div><div class="label-editor">
+    <div class="label-search label-search-value" role="searchbox" aria-label="Search labels">incident</div>
+    <div class="label-list"><div class="label-option" role="checkbox" aria-label="incident-triage" aria-checked="true"><span class="label-check label-check-on"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="label-option-text">incident-triage</span></div><div class="label-create" role="button" aria-label="Create label incident"><span class="label-create-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span>Create 'incident'</span></div></div>
+    <div class="label-footer">
+      <span class="label-pill" role="button" aria-label="Cancel">Cancel</span>
+      <span class="label-pill label-pill-primary" role="button" aria-label="Apply label changes">Apply</span>
+    </div>
+  </div></div></div>
     </div>
   </section>
 <script>
