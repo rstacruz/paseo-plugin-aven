@@ -1144,11 +1144,6 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     detailMenuItemDisabled: {
       opacity: 0.5,
     },
-    detailMenuDivider: {
-      height: 1,
-      backgroundColor: t.line,
-      marginVertical: 4,
-    },
     detailRefText: {
       color: t.body,
       fontFamily: avenMonoFont,

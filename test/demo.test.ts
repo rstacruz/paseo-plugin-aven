@@ -92,7 +92,7 @@ describe("Aven demo", () => {
     for (const label of ["Metadata", "Links", "Description", "Dependencies", "Notes", "Related", "Attachments", "Dates"]) {
       assert.ok(detailBody.includes(label), `detail body is missing section: ${label}`);
     }
-    for (const label of ["More actions", "Start agent", "Copy ref", "Refresh"]) {
+    for (const label of ["More actions", "Start agent", "Refresh"]) {
       assert.ok(detailHeader.includes(label), `detail header is missing label: ${label}`);
     }
     const fullDetail = renderScreen(fixture, {
@@ -127,11 +127,11 @@ describe("Aven demo", () => {
     assert.ok(open.includes("detail-more-menu"), "open detail renders the menu");
     assert.ok(open.includes("detail-ref-text"), "detail shows the ref as plain mono text");
     assert.ok(!open.includes("detail-ref-chip"), "detail has no ref chip");
-    for (const label of ["Start agent", "Copy ref", "Refresh"]) {
+    for (const label of ["Start agent", "Refresh"]) {
       assert.ok(open.includes(label), `detail menu is missing: ${label}`);
     }
+    assert.ok(!open.includes("Copy ref"), "detail menu has no Copy ref item");
     assert.ok(open.includes('aria-label="More actions"'), "menu button has an accessible label");
-    assert.ok(open.includes('<span class="menu-item-count">API-83</span>'), "Copy ref shows the ref hint");
   });
 
   it("renders the tappable priority glyph and opens the priority picker", () => {

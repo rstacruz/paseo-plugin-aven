@@ -12,19 +12,15 @@ import { avenTokens } from "../theme/tokens";
 function DetailMenuItems({
   theme,
   compact,
-  refText,
   busy,
   onStartAgent,
-  onCopyRef,
   onRefresh,
   onClose,
 }: {
   readonly theme: PluginTheme;
   readonly compact: boolean;
-  readonly refText: string;
   readonly busy: boolean;
   readonly onStartAgent?: () => void;
-  onCopyRef(): void;
   onRefresh(): void;
   onClose(): void;
 }) {
@@ -58,20 +54,6 @@ function DetailMenuItems({
           <Text style={styles.menuItemText}>Start agent</Text>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="menuitem"
-        accessibilityLabel="Copy ref"
-        accessibilityHint={refText}
-        onPress={() => pick(onCopyRef)}
-        style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
-      >
-        <View style={styles.detailMenuItemLabel}>
-          <Icon name="Copy" size={13} color={tokens.muted} />
-          <Text style={styles.menuItemText}>Copy ref</Text>
-        </View>
-        <Text style={styles.menuItemCount}>{refText}</Text>
-      </Pressable>
-      <View style={styles.detailMenuDivider} />
       <Pressable
         accessibilityRole="menuitem"
         accessibilityLabel="Refresh task details"
@@ -119,7 +101,6 @@ export function DetailHeader({
   onStartAgent,
   onRefresh,
   onClose,
-  onCopyRef,
 }: {
   readonly theme: PluginTheme;
   readonly compact: boolean;
@@ -142,7 +123,6 @@ export function DetailHeader({
   readonly onStartAgent?: () => void;
   onRefresh(): void;
   onClose(): void;
-  onCopyRef(): void;
 }) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
@@ -151,10 +131,8 @@ export function DetailHeader({
     <DetailMenuItems
       theme={theme}
       compact={compact}
-      refText={refText}
       busy={busy}
       onStartAgent={onStartAgent}
-      onCopyRef={onCopyRef}
       onRefresh={onRefresh}
       onClose={() => onMenuOpenChange(false)}
     />

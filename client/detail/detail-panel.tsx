@@ -8,7 +8,6 @@ import type { Task, TaskPriority, TaskStatus } from "../../shared/types";
 import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
-import { useCopyRef } from "../use-copy-ref";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
@@ -82,7 +81,6 @@ export function AvenDetailPanel({
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchIssue = useRpc(avenIssue);
-  const copyRefText = useCopyRef();
 
   const [issue, setIssue] = useState<AvenIssue | null>(initialIssue);
   const [loading, setLoading] = useState(initialIssue === null);
@@ -166,10 +164,6 @@ export function AvenDetailPanel({
       }),
     [],
   );
-
-  const copyRef = useCallback(() => {
-    copyRefText(issueRef.current?.ref ?? task.ref);
-  }, [copyRefText, task.ref]);
 
   const edit = useIssueEdit({
     issue,
@@ -370,7 +364,6 @@ export function AvenDetailPanel({
           onStartAgent={onStartAgent}
           onRefresh={() => void load()}
           onClose={onClose}
-          onCopyRef={copyRef}
         />
         {edit.error === null ? null : (
           <View accessibilityRole="alert" style={styles.editErrorBar}>
