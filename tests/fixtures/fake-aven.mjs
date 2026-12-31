@@ -148,9 +148,7 @@ if (args[0] === "edit") {
       process.stderr.write("error label-list-failed\n");
       process.exit(2);
     }
-    if (listMode === "timeout") {
-      setTimeout(() => {}, 60_000);
-    } else if (listMode === "invalid-json") {
+    if (listMode === "invalid-json") {
       process.stdout.write("not json");
     } else if (listMode === "bad-shape") {
       process.stdout.write(JSON.stringify({ labels: ["nope"] }));
@@ -177,9 +175,7 @@ if (args[0] === "edit") {
       process.stderr.write("error label-create-failed\n");
       process.exit(3);
     }
-    if (createMode === "timeout") {
-      setTimeout(() => {}, 60_000);
-    } else if (createMode === "bad-shape") {
+    if (createMode === "bad-shape") {
       process.stdout.write("label created");
     } else {
       const name = args[2] ?? "";
