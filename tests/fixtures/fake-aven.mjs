@@ -5,7 +5,40 @@ const args = process.argv.slice(2);
 const argsFile = process.env.FAKE_AVEN_ARGS_FILE;
 if (argsFile) writeFileSync(argsFile, JSON.stringify(args));
 
-if (args[0] === "attachment" && args[1] === "get") {
+if (args[0] === "edit") {
+  const editArgsFile = process.env.FAKE_AVEN_EDIT_ARGS_FILE;
+  if (editArgsFile) writeFileSync(editArgsFile, JSON.stringify(args));
+  const mode = process.env.FAKE_AVEN_EDIT_MODE ?? "success";
+  if (mode === "fail") {
+    process.stderr.write("error edit-failed: cannot update task\n");
+    process.exit(3);
+  }
+  if (mode === "invalid-status") {
+    process.stderr.write("error invalid-status input=bogus\n");
+    process.exit(1);
+  }
+  if (mode === "not-found") {
+    process.stderr.write("Error: error unknown-ref input=NOPE-XXXX\n");
+    process.exit(1);
+  }
+  if (mode === "task-not-found") {
+    process.stderr.write("Error: error task-not-found ref=NOPE-XXXX\n");
+    process.exit(1);
+  }
+  if (mode === "conflict") {
+    process.stderr.write("error conflicted-field ref=HOM-A3F9 field=status hint=\"use conflict resolve\"\n");
+    process.exit(1);
+  }
+  if (mode === "busy") {
+    process.stderr.write("error workspace-busy: another process holds the lock\n");
+    process.exit(1);
+  }
+  if (mode === "timeout") {
+    setTimeout(() => {}, 60_000);
+  } else {
+    process.stdout.write(JSON.stringify({ ok: true }));
+  }
+} else if (args[0] === "attachment" && args[1] === "get") {
   const id = args[2] ?? "";
   const outputIndex = args.indexOf("--output");
   const output = outputIndex >= 0 ? args[outputIndex + 1] : "";
@@ -123,7 +156,10 @@ if (args[0] === "attachment" && args[1] === "get") {
   } else if (showMode === "bad-shape") {
     process.stdout.write(JSON.stringify({ task: { id: "only-id" } }));
   } else {
-    process.stdout.write(readFileSync(process.env.FAKE_AVEN_SHOW_FIXTURE, "utf8"));
+    const payload = JSON.parse(readFileSync(process.env.FAKE_AVEN_SHOW_FIXTURE, "utf8"));
+    const status = process.env.FAKE_AVEN_SHOW_STATUS;
+    if (status) payload.task.status = status;
+    process.stdout.write(JSON.stringify(payload));
   }
 } else {
   const mode = process.env.FAKE_AVEN_MODE ?? "success";

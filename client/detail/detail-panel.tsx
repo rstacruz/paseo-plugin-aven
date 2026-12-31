@@ -1,12 +1,14 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
-import { copyText, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
+import { copyText, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanResponder, Pressable, View } from "react-native";
-import { avenIssue, type AvenIssue } from "../../shared/contract";
-import type { Task } from "../../shared/types";
+import { PanResponder, Pressable, Text, View } from "react-native";
+import { avenEdit, avenIssue, type AvenIssue } from "../../shared/contract";
+import { statusLabel } from "../../shared/status";
+import type { Task, TaskStatus } from "../../shared/types";
 import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
+import { avenTokens } from "../theme/tokens";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
@@ -40,6 +42,8 @@ export interface AvenDetailPanelProps {
   /** Opens the Start agent dialog for this task. */
   readonly onStartAgent?: () => void;
   onIssueLoaded(issue: AvenIssue): void;
+  onWritingChange?(writing: boolean): void;
+  onIssueChanged?(issue: AvenIssue): void;
   onWidthFractionChange(fraction: number): void;
   onClose(): void;
   onOpenTask(ref: string): void;
@@ -59,13 +63,17 @@ export function AvenDetailPanel({
   containerWidth,
   onStartAgent,
   onIssueLoaded,
+  onWritingChange,
+  onIssueChanged,
   onWidthFractionChange,
   onClose,
   onOpenTask,
   canOpenTask,
 }: AvenDetailPanelProps) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
+  const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchIssue = useRpc(avenIssue);
+  const saveIssue = useRpc(avenEdit);
   const toast = useToast();
 
   const [issue, setIssue] = useState<AvenIssue | null>(initialIssue);
@@ -76,15 +84,28 @@ export function AvenDetailPanel({
   const [resizing, setResizing] = useState(false);
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<TaskStatus | null>(null);
+  const [statusError, setStatusError] = useState<{ target: TaskStatus; message: string } | null>(
+    null,
+  );
 
   const issueRef = useRef<AvenIssue | null>(initialIssue);
   const previewRef = useRef<AttachmentPreview | null>(preview);
   previewRef.current = preview;
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;
+  const statusOpenRef = useRef(statusOpen);
+  statusOpenRef.current = statusOpen;
+  const pendingStatusRef = useRef<TaskStatus | null>(null);
+  const mountedRef = useRef(true);
   const requestRef = useRef(0);
   const onIssueLoadedRef = useRef(onIssueLoaded);
   onIssueLoadedRef.current = onIssueLoaded;
+  const onWritingChangeRef = useRef(onWritingChange);
+  onWritingChangeRef.current = onWritingChange;
+  const onIssueChangedRef = useRef(onIssueChanged);
+  onIssueChangedRef.current = onIssueChanged;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -124,9 +145,20 @@ export function AvenDetailPanel({
     setPreview(null);
   }, [issue, preview]);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(
     () =>
       listenForEscape(() => {
+        if (statusOpenRef.current) {
+          setStatusOpen(false);
+          return;
+        }
         if (menuOpenRef.current) {
           setMenuOpen(false);
           return;
@@ -147,6 +179,63 @@ export function AvenDetailPanel({
       () => toast.error("Could not copy task ref"),
     );
   }, [task.ref, toast]);
+
+  const changeStatus = useCallback(
+    async (target: TaskStatus) => {
+      const currentIssue = issueRef.current;
+      if (currentIssue === null || pendingStatusRef.current !== null) return;
+      setStatusOpen(false);
+      if (error !== null || loading || refreshing) return;
+      if (target === currentIssue.status) return;
+      pendingStatusRef.current = target;
+      setPendingStatus(target);
+      setStatusError(null);
+      onWritingChangeRef.current?.(true);
+      const input = workspace
+        ? { ref: currentIssue.ref, workspace, patch: { status: target } }
+        : { ref: currentIssue.ref, patch: { status: target } };
+      try {
+        const result = await saveIssue(input);
+        if (!mountedRef.current) return;
+        issueRef.current = result.issue;
+        setIssue(result.issue);
+        onIssueLoadedRef.current(result.issue);
+        pendingStatusRef.current = null;
+        setPendingStatus(null);
+        toast.show(`Moved to ${statusLabel(target)}`, { variant: "success" });
+        onIssueChangedRef.current?.(result.issue);
+      } catch (reason) {
+        if (!mountedRef.current) return;
+        pendingStatusRef.current = null;
+        setPendingStatus(null);
+        setStatusError({
+          target,
+          message: avenErrorText(reason instanceof Error ? reason : String(reason)),
+        });
+      } finally {
+        onWritingChangeRef.current?.(false);
+      }
+    },
+    [error, loading, refreshing, saveIssue, toast, workspace],
+  );
+
+  const selectStatus = useCallback(
+    (target: TaskStatus) => {
+      setStatusOpen(false);
+      void changeStatus(target);
+    },
+    [changeStatus],
+  );
+
+  const openMenu = useCallback((open: boolean) => {
+    if (open) setStatusOpen(false);
+    setMenuOpen(open);
+  }, []);
+
+  const openStatus = useCallback((open: boolean) => {
+    if (open) setMenuOpen(false);
+    setStatusOpen(open);
+  }, []);
 
   const openLink = useCallback((url: string) => {
     void openExternalUrl(url);
@@ -228,6 +317,9 @@ export function AvenDetailPanel({
 
   const panelWidth = compact ? null : panelWidthFor(localFraction, containerWidth);
   const busy = loading || refreshing;
+  const statusDisabled =
+    issue === null || busy || error !== null || pendingStatus !== null;
+  const displayedStatus = pendingStatus ?? issue?.status ?? task.status;
 
   return (
     <>
@@ -247,11 +339,14 @@ export function AvenDetailPanel({
           panelWidth === null ? null : { width: panelWidth },
         ]}
       >
-        {!compact && menuOpen ? (
+        {!compact && (menuOpen || statusOpen) ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close actions menu"
-            onPress={() => setMenuOpen(false)}
+            accessibilityLabel={statusOpen ? "Close status picker" : "Close actions menu"}
+            onPress={() => {
+              setMenuOpen(false);
+              setStatusOpen(false);
+            }}
             style={styles.detailMenuScrim}
           />
         ) : null}
@@ -273,15 +368,52 @@ export function AvenDetailPanel({
           compact={compact}
           refText={issue?.ref ?? task.ref}
           priority={issue?.priority ?? task.priority}
-          status={issue?.status ?? task.status}
+          status={displayedStatus}
+          statusSaving={pendingStatus !== null}
+          statusDisabled={statusDisabled}
+          statusOpen={statusOpen}
+          onStatusOpenChange={openStatus}
+          onSelectStatus={selectStatus}
           busy={busy}
           menuOpen={menuOpen}
-          onMenuOpenChange={setMenuOpen}
+          onMenuOpenChange={openMenu}
           onStartAgent={onStartAgent}
           onRefresh={() => void load()}
           onClose={onClose}
           onCopyRef={copyRef}
         />
+        {statusError === null ? null : (
+          <View accessibilityRole="alert" style={styles.statusErrorBar}>
+            <Text style={styles.statusErrorText}>
+              Couldn't move to {statusLabel(statusError.target)}: {statusError.message}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retry status change"
+              disabled={pendingStatus !== null}
+              onPress={() => {
+                const target = statusError.target;
+                setStatusError(null);
+                void changeStatus(target);
+              }}
+              style={({ pressed }) => [
+                styles.statusErrorAction,
+                pressed && styles.statusErrorActionPressed,
+              ]}
+            >
+              <Text style={styles.statusErrorActionText}>Retry</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss status error"
+              hitSlop={6}
+              onPress={() => setStatusError(null)}
+              style={({ pressed }) => [pressed && styles.statusErrorActionPressed]}
+            >
+              <Icon name="X" size={12} color={tokens.bad} />
+            </Pressable>
+          </View>
+        )}
         <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailBody}>
           <DetailBody
             theme={theme}

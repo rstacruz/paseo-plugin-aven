@@ -3,7 +3,8 @@ import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { TaskPriority, TaskStatus } from "../../shared/types";
-import { PriorityGlyph, StatusGlyph } from "../list/glyphs";
+import { PriorityGlyph } from "../list/glyphs";
+import { StatusPickerRows, StatusPill } from "./status-picker";
 import { createAvenStyles, FLAT_ICON_HIT_SLOP } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
 
@@ -101,6 +102,11 @@ export function DetailHeader({
   refText,
   priority,
   status,
+  statusSaving,
+  statusDisabled,
+  statusOpen,
+  onStatusOpenChange,
+  onSelectStatus,
   busy,
   menuOpen,
   onMenuOpenChange,
@@ -114,6 +120,11 @@ export function DetailHeader({
   readonly refText: string;
   readonly priority: TaskPriority;
   readonly status: TaskStatus;
+  readonly statusSaving: boolean;
+  readonly statusDisabled: boolean;
+  readonly statusOpen: boolean;
+  onStatusOpenChange(open: boolean): void;
+  onSelectStatus(status: TaskStatus): void;
   readonly busy: boolean;
   readonly menuOpen: boolean;
   onMenuOpenChange(open: boolean): void;
@@ -158,7 +169,27 @@ export function DetailHeader({
         <Text style={styles.detailRefText}>{refText}</Text>
         <View style={styles.detailHeaderSpacer} />
         <PriorityGlyph priority={priority} tokens={tokens} />
-        <StatusGlyph status={status} tokens={tokens} />
+        <View style={styles.statusWrap}>
+          <StatusPill
+            theme={theme}
+            compact={compact}
+            status={status}
+            saving={statusSaving}
+            disabled={statusDisabled}
+            expanded={statusOpen}
+            onPress={() => onStatusOpenChange(!statusOpen)}
+          />
+          {!compact && statusOpen ? (
+            <View style={styles.statusPopover}>
+              <StatusPickerRows
+                theme={theme}
+                compact={compact}
+                current={status}
+                onSelect={onSelectStatus}
+              />
+            </View>
+          ) : null}
+        </View>
         <View style={styles.detailMoreWrap}>
           <Pressable
             accessibilityRole="button"
@@ -194,11 +225,23 @@ export function DetailHeader({
         ) : null}
       </View>
       {compact ? (
-        <Modal title="More actions" open={menuOpen} onOpenChange={onMenuOpenChange}>
-          <Modal.Content contentContainerStyle={styles.modalSheetContent}>
-            {menuItems}
-          </Modal.Content>
-        </Modal>
+        <>
+          <Modal title="More actions" open={menuOpen} onOpenChange={onMenuOpenChange}>
+            <Modal.Content contentContainerStyle={styles.modalSheetContent}>
+              {menuItems}
+            </Modal.Content>
+          </Modal>
+          <Modal title="Status" open={statusOpen} onOpenChange={onStatusOpenChange}>
+            <Modal.Content contentContainerStyle={styles.modalSheetContent}>
+              <StatusPickerRows
+                theme={theme}
+                compact={compact}
+                current={status}
+                onSelect={onSelectStatus}
+              />
+            </Modal.Content>
+          </Modal>
+        </>
       ) : null}
     </>
   );

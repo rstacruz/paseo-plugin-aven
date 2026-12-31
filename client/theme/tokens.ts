@@ -169,7 +169,7 @@ function mix(from: string, to: string, weight = 0.5) {
   return `rgba(${Math.round(rgba[0])}, ${Math.round(rgba[1])}, ${Math.round(rgba[2])}, ${alpha})`;
 }
 
-function withAlpha(color: string, opacity: number) {
+export function withAlpha(color: string, opacity: number) {
   const rgb = parseColor(color);
   if (rgb === null) return color;
   const alpha = Number(clamp(opacity, 0, 1).toFixed(3));
