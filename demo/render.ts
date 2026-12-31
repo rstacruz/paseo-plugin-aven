@@ -1404,7 +1404,6 @@ function screenCss() {
   .start-button { display: flex; align-items: center; gap: 6px; background: var(--fill); border: 1px solid var(--fill-top); border-radius: 7px; padding: 6px 10px; color: var(--on-fill); font-size: 11.5px; line-height: 15px; font-weight: 600; min-height: 28px; }
   .detail-copy-button { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line2); border-radius: 7px; padding: 6px 9px; color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 600; }
   .detail-copy-button svg { color: var(--muted); }
-
   .detail-section { display: flex; flex-direction: column; gap: 6px; }
   .detail-section-head { display: flex; align-items: baseline; gap: 6px; }
   .detail-section-title { color: var(--faint); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
