@@ -1017,11 +1017,10 @@ function renderDetailPanel(task: Task, issue: AvenIssue, nowSeconds: number) {
     <div class="detail-panel" aria-label="Task details">
       <div class="detail-resize-handle"></div>
       <div class="detail-header">
-        ${priorityGlyph(issue.priority)}
-        ${statusGlyph(issue.status)}
         <span class="detail-ref-chip">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
-        <span class="as-of">as of just now</span>
+        ${priorityGlyph(issue.priority)}
+        ${statusGlyph(issue.status)}
         <span class="detail-icon-button">${icon("refresh", 14)}</span>
         <span class="detail-icon-button">${icon("x", 15)}</span>
       </div>
