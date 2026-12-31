@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { SettingsCard, SettingsSection, TextInput } from "@getpaseo/plugin/client/ui";
+import { Icon, SettingsCard, SettingsSection, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { previewTaskPrompt, SAMPLE_TASK_PROMPT_VALUES } from "../../shared/launch";
@@ -141,6 +141,21 @@ function PromptEditor({ theme, compact, prompts }: PromptEditorProps) {
           <View style={styles.buttonRow}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Reset prompt to the default template"
+              accessibilityState={{ disabled: busy || draft === DEFAULT_TASK_PROMPT }}
+              disabled={busy || draft === DEFAULT_TASK_PROMPT}
+              onPress={resetToDefault}
+              style={({ pressed }) => [
+                styles.ghostButton,
+                (busy || draft === DEFAULT_TASK_PROMPT) && styles.buttonDisabled,
+                pressed && !busy && draft !== DEFAULT_TASK_PROMPT && styles.ghostButtonPressed,
+              ]}
+            >
+              <Icon name="RotateCcw" size={13} color={theme.colors.foregroundMuted} />
+              <Text style={styles.ghostButtonText}>Reset to default</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel={busy ? "Saving prompt" : dirty ? "Save prompt" : "Prompt saved"}
               accessibilityState={{ disabled: !dirty || busy }}
               disabled={!dirty || busy}
@@ -154,20 +169,6 @@ function PromptEditor({ theme, compact, prompts }: PromptEditorProps) {
               <Text style={styles.buttonText}>
                 {busy ? "Saving…" : dirty ? "Save prompt" : "Saved"}
               </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Reset prompt to the default template"
-              accessibilityState={{ disabled: busy || draft === DEFAULT_TASK_PROMPT }}
-              disabled={busy || draft === DEFAULT_TASK_PROMPT}
-              onPress={resetToDefault}
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                (busy || draft === DEFAULT_TASK_PROMPT) && styles.buttonDisabled,
-                pressed && !busy && draft !== DEFAULT_TASK_PROMPT && styles.secondaryButtonPressed,
-              ]}
-            >
-              <Text style={styles.secondaryButtonText}>Reset to default</Text>
             </Pressable>
           </View>
         </View>
