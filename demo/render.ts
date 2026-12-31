@@ -600,7 +600,7 @@ function renderChips(
   const cues = buildRowCues(task, { nowSeconds, today });
   const imageCount = task.attachments.filter((item) => item.mediaType.startsWith("image/")).length;
   const parts: string[] = [];
-  parts.push(`<span class="chip"><span class="chip-text">${esc(task.ref)}</span></span>`);
+  parts.push(`<span class="chip chip-copy" role="button" aria-label="Copy ${esc(task.ref)}" title="Copy ${esc(task.ref)}"><span class="chip-text">${esc(task.ref)}</span></span>`);
   const projectName = task.project || task.projectKey;
   if (projectName.length > 0) {
     parts.push(
@@ -1472,6 +1472,8 @@ function screenCss() {
   .row-title-closed { color: var(--muted); }
   .row-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding-top: 2px; flex-shrink: 0; max-width: 48%; }
   .chip { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line2); background: transparent; flex-shrink: 0; }
+  .chip-copy { cursor: pointer; }
+  .chip-copy:active { opacity: 0.65; }
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }

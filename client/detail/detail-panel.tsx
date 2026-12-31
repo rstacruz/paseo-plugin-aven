@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
-import { copyText, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
 import { avenIssue, type AvenIssue } from "../../shared/contract";
@@ -8,6 +8,7 @@ import type { Task, TaskPriority, TaskStatus } from "../../shared/types";
 import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens } from "../theme/tokens";
+import { useCopyRef } from "../use-copy-ref";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
 import { DetailHeader } from "./detail-header";
@@ -81,7 +82,7 @@ export function AvenDetailPanel({
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchIssue = useRpc(avenIssue);
-  const toast = useToast();
+  const copyRefText = useCopyRef();
 
   const [issue, setIssue] = useState<AvenIssue | null>(initialIssue);
   const [loading, setLoading] = useState(initialIssue === null);
@@ -167,12 +168,8 @@ export function AvenDetailPanel({
   );
 
   const copyRef = useCallback(() => {
-    const ref = issueRef.current?.ref ?? task.ref;
-    void copyText(ref).then(
-      () => toast.show(`Copied ${ref}`, { variant: "success" }),
-      () => toast.error("Could not copy task ref"),
-    );
-  }, [task.ref, toast]);
+    copyRefText(issueRef.current?.ref ?? task.ref);
+  }, [copyRefText, task.ref]);
 
   const edit = useIssueEdit({
     issue,

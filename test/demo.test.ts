@@ -219,6 +219,14 @@ describe("Aven demo", () => {
     assert.ok(catalogue.includes("Work on API-83 Add rate limiting to the upload endpoint."), "catalogue renders the prompt template");
   });
 
+  it("makes task ref chips copy the ref without opening the row", () => {
+    const chips = source("client/list/chips.tsx");
+    assert.ok(chips.includes("useCopyRef"), "ref chip copies through the clipboard helper");
+    assert.ok(chips.includes("event.stopPropagation()"), "ref chip stops the row press");
+    assert.ok(chips.includes("accessibilityLabel={`Copy ${task.ref}`}"), "ref chip names the copy action");
+    assert.ok(demo.includes('aria-label="Copy WEB-142"'), "demo marks the ref chip as a copy control");
+  });
+
   it("keeps fixture contents generic", () => {
     for (const text of [demo, catalogue]) {
       assert.ok(!text.toLowerCase().includes("blood"), "fixture stays generic");

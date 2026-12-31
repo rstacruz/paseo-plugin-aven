@@ -761,6 +761,12 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       borderColor: t.line2,
       backgroundColor: "transparent",
     },
+    chipCopy: {
+      cursor: "pointer" as const,
+    },
+    chipCopyPressed: {
+      opacity: 0.65,
+    },
     chipText: {
       color: t.muted,
       fontSize: 10.5,
