@@ -471,6 +471,8 @@ const ICON_PATHS = {
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   ellipsis:
     '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  pencil:
+    '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
 } as const;
 
 type IconName = keyof typeof ICON_PATHS;
@@ -919,13 +921,79 @@ function attachmentArtwork(spec: AttachmentSpec, index: number) {
     </svg>`;
 }
 
+function renderEditForm(issue: AvenIssue, fx: AvenSnapshot) {
+  const project = fx.projects.find((item) => item.key === issue.projectKey);
+  const epic = issue.epicParent;
+  const availableValue =
+    issue.availableAt === null ? "" : issue.availableAt.slice(0, 10);
+  const availableCurrent =
+    issue.availableAt === null ? "From now" : formatDateLabel(issue.availableAt);
+  const dueCurrent = issue.dueOn === null ? "Set date" : formatDateLabel(issue.dueOn);
+  return `<div class="edit-overlay">
+      <div class="edit-scrim"></div>
+      <div class="edit-sheet" role="dialog" aria-label="Edit task">
+        <div class="edit-header">
+          <span class="edit-title">Edit task</span>
+          <span class="edit-ref">${esc(issue.ref)}</span>
+          <span class="edit-header-spacer"></span>
+          <span class="edit-close" role="button" aria-label="Close edit form">${icon("x", 15)}</span>
+        </div>
+        <div class="edit-body">
+          <div class="edit-field">
+            <div class="edit-label">Title</div>
+            <div class="edit-input">Add rate limiting to uploads</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Status</div>
+            <div class="edit-trigger">${statusGlyph(issue.status)}<span class="edit-trigger-text">${esc(STATUS_META[issue.status].label)}</span>${icon("chevronDown", 14)}</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Priority</div>
+            <div class="edit-trigger">${priorityGlyph(issue.priority)}<span class="edit-trigger-text">${esc(PRIORITY_META[issue.priority].label)}</span>${icon("chevronDown", 14)}</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Project · Epic</div>
+            <div class="edit-pair">
+              <div class="edit-trigger"><span class="edit-dot" style="background:${projectColor(issue.projectKey, tokens.dark)}"></span><span class="edit-trigger-text">${esc(project?.name ?? issue.projectKey)}</span>${icon("chevronDown", 14)}</div>
+              <div class="edit-trigger"><span class="edit-dot" style="background:var(--accent)"></span><span class="edit-trigger-text">${esc(epic?.title ?? "No epic")}</span>${icon("chevronDown", 14)}</div>
+            </div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Available</div>
+            <div class="edit-helper">Current: ${esc(availableCurrent)}</div>
+            <div class="edit-pair">
+              <div class="edit-input edit-date-input">${esc(availableValue)}</div>
+              <span class="edit-clear">From now</span>
+            </div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Due</div>
+            <div class="edit-helper">Current: ${esc(dueCurrent)}</div>
+            <div class="edit-pair">
+              <div class="edit-input edit-date-input">tomorrow</div>
+              <span class="edit-clear">Clear</span>
+            </div>
+          </div>
+        </div>
+        <div class="edit-footer">
+          <span class="edit-footer-status">● 2 unsaved changes</span>
+          <span class="edit-pill edit-pill-secondary">Discard</span>
+          <span class="edit-pill edit-pill-primary">Save changes</span>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderDetailPanel(
   task: Task,
   issue: AvenIssue,
+  fx: AvenSnapshot,
   nowSeconds: number,
   detailMenu = false,
   statusPicker = false,
   priorityPicker = false,
+  editForm = false,
+  compact = false,
 ) {
   const epic = issue.epicParent;
   const project = task.project || task.projectKey;
@@ -1103,6 +1171,7 @@ function renderDetailPanel(
     <div class="detail-panel" aria-label="Task details">
       <div class="detail-resize-handle"></div>
       <div class="detail-header">
+        ${compact ? `<span class="detail-icon-button" role="button" aria-label="Close details">${icon("arrowLeft", 15)}</span>` : ""}
         <span class="detail-ref-text">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
         <div class="detail-priority-wrap">
@@ -1117,7 +1186,7 @@ function renderDetailPanel(
           <span class="detail-icon-button" role="button" aria-label="More actions">${icon("ellipsis", 16)}</span>
           ${detailMenuHtml}
         </div>
-        <span class="detail-icon-button" role="button" aria-label="Close details">${icon("x", 15)}</span>
+        ${compact ? "" : `<span class="detail-icon-button" role="button" aria-label="Close details">${icon("x", 15)}</span>`}
       </div>
       <div class="detail-scroll">
         <div class="detail-body">
@@ -1136,6 +1205,11 @@ function renderDetailPanel(
           ${dates}
         </div>
       </div>
+      ${
+        editForm
+          ? renderEditForm(issue, fx)
+          : `<span class="detail-fab" role="button" aria-label="Edit task">${icon("pencil", 20)}</span>`
+      }
     </div>`;
 }
 
@@ -1217,6 +1291,8 @@ export interface ScreenSpec {
   readonly detailMenu?: boolean;
   readonly statusPicker?: boolean;
   readonly priorityPicker?: boolean;
+  readonly editForm?: boolean;
+  readonly compact?: boolean;
   readonly collapsed?: readonly string[];
   readonly nowSeconds?: number;
   readonly className?: string;
@@ -1291,10 +1367,13 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
       : renderDetailPanel(
           selectedTask,
           issueForSelected,
+          fx,
           nowSeconds,
           spec.detailMenu ?? false,
           spec.statusPicker ?? false,
           spec.priorityPicker ?? false,
+          spec.editForm ?? false,
+          spec.compact ?? false,
         );
 
   const launchTask =
@@ -1505,6 +1584,32 @@ function screenCss() {
   .status-option-hint, .priority-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
   .status-option-check, .priority-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-fab { position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 26px; background: var(--fill); border: 1px solid var(--fill-top); color: var(--on-fill); display: grid; place-items: center; z-index: 84; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .edit-overlay { position: absolute; inset: 0; z-index: 95; }
+  .edit-scrim { position: absolute; inset: 0; background: var(--shade); }
+  .edit-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .edit-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .edit-ref { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
+  .edit-header-spacer { flex: 1; min-width: 4px; }
+  .edit-close { width: 32px; height: 32px; display: grid; place-items: center; color: var(--body); }
+  .edit-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .edit-field { display: flex; flex-direction: column; gap: 6px; }
+  .edit-label { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; }
+  .edit-helper { color: var(--faint); font-size: 11px; line-height: 15px; }
+  .edit-input { min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 12.5px; line-height: 17px; padding: 8px 10px; display: flex; align-items: center; }
+  .edit-pair { display: flex; align-items: center; gap: 6px; }
+  .edit-pair > .edit-trigger, .edit-date-input { flex: 1; min-width: 0; }
+  .edit-trigger { display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); padding: 7px 10px; color: var(--faint); }
+  .edit-trigger .glyph-slot { margin-top: 0; }
+  .edit-trigger-text { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .edit-clear { border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 9px; flex-shrink: 0; }
+  .edit-footer { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-footer-status { flex: 1; min-width: 0; color: var(--accent); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+  .edit-pill { border-radius: 999px; border: 1px solid; padding: 7px 12px; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
+  .edit-pill-secondary { background: var(--raised); border-color: var(--line2); color: var(--ink); font-weight: 500; }
+  .edit-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
@@ -1609,6 +1714,72 @@ function screenCss() {
   .launch-footer-spacer { flex: 1; min-width: 4px; }
   .launch-cancel { border: 1px solid var(--line2); border-radius: 7px; padding: 7px 11px; color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; }
   .launch-primary { display: flex; align-items: center; gap: 6px; background: var(--fill); border: 1px solid var(--fill-top); border-radius: 7px; padding: 7px 11px; color: var(--on-fill); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+`;
+}
+
+function detailScreenCss() {
+  return `
+  body { margin: 0; background: #0a0b0d; }
+  .detail-mode { display: flex; justify-content: center; }
+  .screen.detail-compact { width: 390px; height: 844px; }
+  .screen.detail-wide { width: 1280px; height: 900px; }
+  .screen.detail-compact .detail-scrim { display: none; }
+  .screen.detail-compact .detail-panel { left: 0; width: auto; border-left: 0; box-shadow: none; }
+  .screen.detail-compact .detail-resize-handle { display: none; }
+`;
+}
+
+export function renderDetailPage(fx: AvenSnapshot = fixture) {
+  const issue = { ...issueFixture, notes: [], related: [] };
+  const compact = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    compact: true,
+    className: "detail-compact",
+  });
+  const wide = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    className: "detail-wide",
+  });
+  const edit = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    editForm: true,
+    className: "detail-wide",
+  });
+  const modes = [
+    { id: "compact", screen: compact },
+    { id: "wide", screen: wide },
+    { id: "edit", screen: edit },
+  ];
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aven — detail panel</title>
+<style>
+${screenCss()}
+${detailScreenCss()}
+</style>
+</head>
+<body>
+${modes
+  .map(
+    (mode) => `<div class="detail-mode" data-mode="${mode.id}">
+  ${mode.screen}
+</div>`,
+  )
+  .join("\n")}
+<script>
+  const mode = new URLSearchParams(location.search).get("mode") ?? "wide";
+  document.querySelectorAll(".detail-mode").forEach((element) => {
+    if (element.dataset.mode !== mode) element.remove();
+  });
+</script>
+</body>
+</html>
 `;
 }
 
@@ -1802,6 +1973,20 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
       ),
     },
     {
+      id: "edit-form",
+      headline: "Edit mode: one form, one save",
+      sub: "The pencil FAB opens every field at once; only changed fields save in one batched edit.",
+      screen: renderScreen(fx, {
+        view: "ready",
+        group: "queue",
+        sort: "queue",
+        selectedRef: "API-83",
+        issue: { ...issueFixture, notes: [], related: [] },
+        editForm: true,
+        className: "catalogue",
+      }),
+    },
+    {
       id: "start-agent",
       headline: "Start an agent on any task",
       sub: "Match the Aven project to a Paseo project, edit the prompt, choose a model, and launch.",
@@ -1862,6 +2047,7 @@ async function main() {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   await writeFile(path.join(dir, "aven-demo.html"), renderDemoPage());
   await writeFile(path.join(dir, "catalogue.html"), renderCataloguePage());
+  await writeFile(path.join(dir, "detail.html"), renderDetailPage());
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {

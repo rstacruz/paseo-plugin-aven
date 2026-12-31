@@ -33,6 +33,7 @@ export const avenProjectSchema = z.object({
   name: z.string(),
   prefix: z.string(),
 });
+export type AvenProject = z.output<typeof avenProjectSchema>;
 
 export const avenNoteSchema = z.object({
   id: z.string(),
@@ -157,6 +158,7 @@ export const avenIssueEpicLinkSchema = z.object({
   priority: z.enum(TASK_PRIORITIES),
   open: z.boolean(),
 });
+export type AvenIssueEpicLink = z.output<typeof avenIssueEpicLinkSchema>;
 
 export const avenIssueDependencyItemSchema = z.object({
   id: z.string(),
@@ -246,8 +248,13 @@ export const avenIssue = defineRpc({
 
 export const avenIssuePatchSchema = z
   .object({
+    title: z.string().trim().min(1).optional(),
     status: z.enum(TASK_STATUSES).optional(),
     priority: z.enum(TASK_PRIORITIES).optional(),
+    project: z.string().trim().min(1).optional(),
+    availableAt: z.string().trim().min(1).nullable().optional(),
+    dueOn: z.string().trim().min(1).nullable().optional(),
+    epic: z.object({ ref: z.string().trim().min(1) }).nullable().optional(),
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     message: "patch must include at least one field",
@@ -256,12 +263,20 @@ export type AvenIssuePatch = z.output<typeof avenIssuePatchSchema>;
 
 export const avenEditInputSchema = avenIssueInputSchema.extend({
   patch: avenIssuePatchSchema,
+  expectedUpdatedAt: z.string().trim().min(1).optional(),
 });
 export type AvenEditInput = z.output<typeof avenEditInputSchema>;
+
+export const avenEditConflictSchema = z.object({
+  currentUpdatedAt: z.string(),
+  issue: avenIssueSchema.nullable(),
+});
+export type AvenEditConflict = z.output<typeof avenEditConflictSchema>;
 
 export const avenEditOutputSchema = z.object({
   issue: avenIssueSchema.nullable(),
   applied: avenIssuePatchSchema,
+  conflict: avenEditConflictSchema.nullable().optional(),
 });
 export type AvenEditOutput = z.output<typeof avenEditOutputSchema>;
 
