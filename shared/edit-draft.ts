@@ -40,7 +40,7 @@ function dateChange(current: string | null, draft: string) {
   return next.length === 0 ? null : next;
 }
 
-/** Builds the smallest patch describing what changed from the loaded issue. */
+/** Minimal patch of changed fields against the loaded issue */
 export function diffEditDraft(issue: AvenIssue, draft: EditDraft) {
   const patch: AvenIssuePatch = {};
   const title = draft.title.trim();
@@ -59,7 +59,7 @@ export function diffEditDraft(issue: AvenIssue, draft: EditDraft) {
   return Object.keys(patch).length === 0 ? null : patch;
 }
 
-/** Counts dirty form fields, treating Project · Epic as one field. */
+/** Counts dirty fields; Project and Epic count as one */
 export function countEditDraftChanges(issue: AvenIssue, draft: EditDraft) {
   let count = 0;
   if (draft.title.trim() !== issue.title.trim()) count += 1;

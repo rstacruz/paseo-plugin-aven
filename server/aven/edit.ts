@@ -100,7 +100,7 @@ export interface EditIssueOptions extends Omit<RunAvenOptions, "label"> {
   readonly expectedUpdatedAt?: string;
 }
 
-/** Runs one batched `aven edit`, an optional epic membership change, and returns the refreshed issue */
+/** One batched `aven edit` plus optional epic change, then refreshes */
 export async function editIssue(
   refInput: string,
   patch: AvenIssuePatch,

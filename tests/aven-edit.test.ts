@@ -551,7 +551,7 @@ describe("aven edit runner", () => {
     assert.deepEqual(unrefreshed.applied, { status: "active" });
   });
 
-  it("maps epic add/remove failures to typed AvenErrors", async () => {
+  it("maps epic add failures to typed AvenErrors", async () => {
     const cases: Array<{ mode: string; code: string; message: RegExp }> = [
       { mode: "fail", code: "exit", message: /epic add failed/ },
       { mode: "task-not-found", code: "not-found", message: /not found/ },
@@ -711,7 +711,6 @@ describe("edit draft diff", () => {
 
   it("treats an empty title as dirty without patching it", () => {
     const draft = { ...editDraftFromIssue(issue), title: "   " };
-    assert.equal(draft.title.trim().length === 0, true);
     assert.equal(diffEditDraft(issue, draft), null);
     assert.equal(countEditDraftChanges(issue, draft), 1);
   });
