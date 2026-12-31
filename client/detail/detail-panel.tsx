@@ -15,11 +15,12 @@ import { EditTaskSheet } from "./edit-form";
 import { useIssueEdit } from "./use-issue-edit";
 import { listenForEscape, trackPointerOnDocument } from "./web";
 
-type PickerKind = "status" | "priority";
+type PickerKind = "status" | "priority" | "labels";
 
 function pickerScrimLabel(picker: PickerKind | null) {
   if (picker === "status") return "Close status picker";
   if (picker === "priority") return "Close priority picker";
+  if (picker === "labels") return "Close label editor";
   return "Close actions menu";
 }
 
@@ -205,6 +206,21 @@ export function AvenDetailPanel({
     [edit.changePriority],
   );
 
+  const removeLabel = useCallback(
+    (label: string) => {
+      edit.changeLabels({ remove: [label] });
+    },
+    [edit.changeLabels],
+  );
+
+  const applyLabels = useCallback(
+    (add: string[], remove: string[]) => {
+      setPickerOpen(null);
+      edit.changeLabels({ add, remove });
+    },
+    [edit.changeLabels],
+  );
+
   const openMenu = useCallback((open: boolean) => {
     if (open) setPickerOpen(null);
     setMenuOpen(open);
@@ -225,6 +241,11 @@ export function AvenDetailPanel({
 
   const openPriority = useCallback(
     (open: boolean) => openPicker("priority", open),
+    [openPicker],
+  );
+
+  const openLabels = useCallback(
+    (open: boolean) => openPicker("labels", open),
     [openPicker],
   );
 
@@ -426,9 +447,16 @@ export function AvenDetailPanel({
             task={task}
             epicTask={epicTask}
             issue={issue}
+            labels={edit.displayedLabels}
             projectName={projectName}
             workspace={workspace}
             loading={loading}
+            labelsDisabled={edit.disabled}
+            labelsSaving={edit.pendingField === "labels"}
+            labelsOpen={pickerOpen === "labels"}
+            onLabelsOpenChange={openLabels}
+            onRemoveLabel={removeLabel}
+            onApplyLabels={applyLabels}
             error={error}
             nowSeconds={Math.floor(nowMs / 1000)}
             onOpenTask={onOpenTask}

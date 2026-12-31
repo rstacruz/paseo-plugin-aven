@@ -3,6 +3,7 @@ import {
   avenAttachment,
   avenEdit,
   avenIssue,
+  avenLabels,
   avenSendOptions,
   avenSnapshot,
   avenStartAgent,
@@ -13,6 +14,7 @@ import { avenDisplaySettings, avenLaunchSettings, avenPromptsSettings } from "..
 import { AvenAttachmentService } from "./aven/attachments";
 import { fetchIssueDetail } from "./aven/detail";
 import { editIssue } from "./aven/edit";
+import { createLabel, listLabels } from "./aven/labels";
 import { sendOptionsHandler } from "./aven/projects";
 import { startAgentHandler } from "./aven/launch";
 import { AvenSnapshotService } from "./aven/snapshot";
@@ -63,6 +65,24 @@ export function contributeServer(server: PluginServerContext) {
       issue: result.issue,
       applied: result.applied,
       ...(result.conflict !== undefined && { conflict: result.conflict }),
+    };
+  });
+  server.handle(avenLabels, async (input) => {
+    if (input.action === "list") {
+      const result = await listLabels({
+        workspace: input.workspace,
+        search: input.search,
+        limit: input.limit,
+      });
+      if (!result.ok) throw result.error;
+      return { labels: result.labels };
+    }
+    const created = await createLabel(input.name, { workspace: input.workspace });
+    if (!created.ok) throw created.error;
+    const listed = await listLabels({ workspace: input.workspace });
+    return {
+      labels: listed.ok ? listed.labels : [],
+      created: created.name,
     };
   });
   server.handle(avenSendOptions, (input, context) =>

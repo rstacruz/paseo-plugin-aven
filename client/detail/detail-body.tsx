@@ -10,6 +10,7 @@ import { createAvenStyles } from "../theme/styles";
 import { avenTokens, projectColor } from "../theme/tokens";
 import { DetailTaskRow } from "./detail-rows";
 import { formatDateLabel, partitionMetadata } from "./format";
+import { LabelEditor } from "./label-editor";
 import { MarkdownBody } from "./markdown";
 
 export function DetailBody({
@@ -18,9 +19,16 @@ export function DetailBody({
   task,
   epicTask,
   issue,
+  labels,
   projectName,
   workspace,
   loading,
+  labelsDisabled,
+  labelsSaving,
+  labelsOpen,
+  onLabelsOpenChange,
+  onRemoveLabel,
+  onApplyLabels,
   error,
   nowSeconds,
   onOpenTask,
@@ -34,9 +42,16 @@ export function DetailBody({
   readonly task: Task;
   readonly epicTask: Task | null;
   readonly issue: AvenIssue | null;
+  readonly labels: readonly string[];
   readonly projectName: string;
   readonly workspace?: string;
   readonly loading: boolean;
+  readonly labelsDisabled: boolean;
+  readonly labelsSaving: boolean;
+  readonly labelsOpen: boolean;
+  onLabelsOpenChange(open: boolean): void;
+  onRemoveLabel(label: string): void;
+  onApplyLabels(add: string[], remove: string[]): void;
   readonly error: string | null;
   readonly nowSeconds: number;
   onOpenTask(ref: string): void;
@@ -58,7 +73,6 @@ export function DetailBody({
         : { ref: epicTask.ref, title: epicTask.title };
   const title = issue?.title ?? task.title;
   const tags = issue?.tags ?? task.tags;
-  const labels = issue?.labels ?? task.labels;
   const project = projectName.length > 0 ? projectName : task.project || task.projectKey;
   const isEpic = issue?.isEpic ?? task.isEpic;
 
@@ -404,8 +418,34 @@ export function DetailBody({
           {labels.map((label) => (
             <View key={`label-${label}`} style={styles.chip}>
               <Text style={[styles.chipText, styles.chipTagText]}>{label}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove label ${label}`}
+                accessibilityState={{ disabled: labelsDisabled }}
+                disabled={labelsDisabled}
+                hitSlop={6}
+                onPress={() => onRemoveLabel(label)}
+                style={({ pressed }) => [
+                  styles.chipRemove,
+                  pressed && !labelsDisabled && styles.chipRemovePressed,
+                  labelsDisabled && styles.chipRemoveDisabled,
+                ]}
+              >
+                <Icon name="X" size={10} color={tokens.faint} />
+              </Pressable>
             </View>
           ))}
+          <LabelEditor
+            theme={theme}
+            compact={compact}
+            open={labelsOpen}
+            onOpenChange={onLabelsOpenChange}
+            labels={labels}
+            disabled={labelsDisabled}
+            saving={labelsSaving}
+            workspace={workspace}
+            onApply={onApplyLabels}
+          />
         </View>
       </View>
 
