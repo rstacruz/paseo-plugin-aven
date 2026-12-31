@@ -1,14 +1,8 @@
 import { Platform } from "react-native";
 
-/** The DOM slice needed to check whether a pointer landed inside a wrapper. */
-export interface WebElementNode {
-  contains?(other: WebElementNode | null | undefined): boolean;
-}
-
 interface WebEvent {
   readonly clientX?: number;
   readonly key?: string;
-  readonly target?: WebElementNode | null;
   preventDefault?(): void;
 }
 
@@ -128,26 +122,6 @@ export function downloadBase64File(
   anchor.click();
   removeChild.call(body, anchor);
   return true;
-}
-
-/** Closes a popover when a pointer goes down outside its wrapper on the web renderer. */
-export function listenForOutsidePress(
-  ref: { readonly current: WebElementNode | null },
-  onOutside: () => void,
-) {
-  if (Platform.OS !== "web") return () => {};
-  const { document } = webGlobals();
-  if (document?.addEventListener === undefined || document.removeEventListener === undefined) {
-    return () => {};
-  }
-  const onPointerDown = (event: WebEvent) => {
-    const node = ref.current;
-    if (node?.contains === undefined) return;
-    if (node.contains(event.target)) return;
-    onOutside();
-  };
-  document.addEventListener("pointerdown", onPointerDown);
-  return () => document.removeEventListener?.("pointerdown", onPointerDown);
 }
 
 /** Opens the browser's native date picker and writes the chosen yyyy-mm-dd value. */

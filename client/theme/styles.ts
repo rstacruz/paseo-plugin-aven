@@ -1428,6 +1428,7 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       fontWeight: "500" as const,
     },
     editModalContent: {
+      position: "relative" as const,
       paddingHorizontal: 0,
       paddingTop: 0,
       paddingBottom: 0,
@@ -1563,6 +1564,15 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
     },
     editPickerWrapOpen: {
       zIndex: 90,
+    },
+    editPickerScrim: {
+      position: "absolute" as const,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      zIndex: 85,
+      backgroundColor: "transparent",
     },
     editPickerPopover: {
       position: "absolute" as const,
