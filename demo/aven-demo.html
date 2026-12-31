@@ -156,7 +156,12 @@
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
-  .detail-epic-pill { align-self: flex-start; max-width: 100%; }
+  .detail-breadcrumb { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .detail-breadcrumb-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .detail-breadcrumb-project { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail-breadcrumb-sep { color: var(--faint); font-size: 12px; line-height: 16px; flex-shrink: 0; }
+  .detail-breadcrumb-epic { color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 500; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .detail-breadcrumb-epic-muted { color: var(--faint); }
   .detail-title { color: var(--ink); font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.1px; }
   .detail-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .detail-section { display: flex; flex-direction: column; gap: 6px; }
