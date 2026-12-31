@@ -134,8 +134,45 @@ describe("Aven demo", () => {
     assert.ok(open.includes('<span class="menu-item-count">API-83</span>'), "Copy ref shows the ref hint");
   });
 
+  it("renders the status pill and opens the status picker", () => {
+    const detail = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      nowSeconds,
+    });
+    const picker = renderScreen(fixture, {
+      selectedRef: "API-83",
+      issue: issueFixture,
+      statusPicker: true,
+      nowSeconds,
+    });
+    assert.ok(detail.includes('aria-label="Status: Todo"'), "detail shows the status pill");
+    assert.ok(!detail.includes("status-popover"), "closed status pill has no picker");
+    assert.ok(picker.includes("status-popover"), "open status picker renders");
+    for (const hint of [
+      "Captured, not triaged yet",
+      "Parked for later",
+      "Ready to start",
+      "In progress",
+      "Finished",
+      "Won't do",
+    ]) {
+      assert.ok(picker.includes(hint), `status picker is missing hint: ${hint}`);
+    }
+    assert.ok(picker.includes('aria-checked="true"'), "current status is selected");
+  });
+
   it("covers every catalogue frame and the project filter", () => {
-    for (const id of ["overview", "views", "projects", "detail", "detail-menu", "start-agent"]) {
+    for (const id of [
+      "overview",
+      "views",
+      "projects",
+      "detail",
+      "detail-menu",
+      "status-picker",
+      "status-saved",
+      "start-agent",
+    ]) {
       assert.ok(catalogue.includes(`id="${id}"`), `catalogue is missing frame: ${id}`);
     }
     assert.ok(catalogue.includes("Every Aven view, one click away"), "catalogue shows the views frame");

@@ -17,14 +17,16 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import type { AvenIssue, AvenIssueAttachment, AvenSnapshot } from "../shared/contract";
 import { projectFilterSummary, projectTaskCounts } from "../shared/filter";
 import { defaultTaskPrompt } from "../shared/launch";
-import type {
-  AttachmentMetadata,
-  IssueDependencyItem,
-  Project,
-  Task,
-  TaskPriority,
-  TaskStatus,
+import {
+  TASK_STATUSES,
+  type AttachmentMetadata,
+  type IssueDependencyItem,
+  type Project,
+  type Task,
+  type TaskPriority,
+  type TaskStatus,
 } from "../shared/types";
+import { STATUS_META } from "../shared/status";
 import {
   GROUP_DEFS,
   MORE_VIEW_GROUPS,
@@ -52,7 +54,7 @@ import {
 import { parseInline, parseMarkdown, type InlineToken, type MarkdownBlock } from "../client/detail/markdown-parse";
 import { formatAge, formatAsOf } from "../client/list/format";
 import { buildRowCues } from "../client/list/row-cues";
-import { avenTokens, projectColor } from "../client/theme/tokens";
+import { avenTokens, projectColor, withAlpha } from "../client/theme/tokens";
 
 /** Fixed "now" so generated pages and PNG renders are deterministic. */
 export const NOW = Date.parse("2026-12-23T12:00:00.000Z");
@@ -502,15 +504,15 @@ function priorityGlyph(priority: TaskPriority) {
   return `<span class="glyph-slot" aria-label="${priority}"><span class="pg-bars">${bars}</span></span>`;
 }
 
+function statusColor(status: TaskStatus) {
+  if (status === "active") return tokens.stActive;
+  if (status === "todo") return tokens.stTodo;
+  if (status === "inbox") return tokens.accent;
+  return tokens.faint;
+}
+
 function statusGlyph(status: TaskStatus) {
-  const color =
-    status === "active"
-      ? tokens.stActive
-      : status === "todo"
-        ? tokens.stTodo
-        : status === "inbox"
-          ? tokens.accent
-          : tokens.faint;
+  const color = statusColor(status);
   if (status === "done" || status === "canceled") {
     return `<span class="glyph-slot" aria-label="${status}"><span class="sg-done" style="background:${color}">${status === "done" ? "✓" : "✕"}</span></span>`;
   }
@@ -518,6 +520,26 @@ function statusGlyph(status: TaskStatus) {
   const inner =
     status === "active" ? `<i style="background:${color}"></i>` : "";
   return `<span class="glyph-slot" aria-label="${status}"><span class="sg-ring" style="border:1.5px ${borderStyle} ${color}">${inner}</span></span>`;
+}
+
+function statusPill(status: TaskStatus) {
+  const meta = STATUS_META[status];
+  const color = statusColor(status);
+  return `<span class="status-pill" role="button" aria-label="Status: ${esc(meta.label)}" style="background:${withAlpha(color, 0.14)};border-color:${withAlpha(color, 0.36)}">${statusGlyph(status)}<span class="status-pill-text">${esc(meta.label)}</span><span class="status-pill-chev" style="color:${color}">${icon("chevronDown", 13)}</span></span>`;
+}
+
+function statusPickerHtml(current: TaskStatus) {
+  const options = TASK_STATUSES.map((status) => {
+    const meta = STATUS_META[status];
+    const color = statusColor(status);
+    const selected = status === current;
+    const tint = selected ? ` style="background:${withAlpha(color, 0.12)}"` : "";
+    const check = selected
+      ? `<span class="status-option-check" style="color:${color}">${icon("check", 14)}</span>`
+      : "";
+    return `<div class="status-option" role="menuitem" aria-label="${esc(meta.label)}" aria-checked="${selected}"${tint}>${statusGlyph(status)}<span class="status-option-text"><span class="status-option-label">${esc(meta.label)}</span><span class="status-option-hint">${esc(meta.hint)}</span></span>${check}</div>`;
+  }).join("");
+  return `<div class="status-popover" role="menu" aria-label="Status">${options}</div>`;
 }
 
 function renderChips(
@@ -855,6 +877,7 @@ function renderDetailPanel(
   issue: AvenIssue,
   nowSeconds: number,
   detailMenu = false,
+  statusPicker = false,
 ) {
   const epic = issue.epicParent;
   const project = task.project || task.projectKey;
@@ -1037,7 +1060,10 @@ function renderDetailPanel(
         <span class="detail-ref-text">${esc(issue.ref)}</span>
         <div class="detail-header-spacer"></div>
         ${priorityGlyph(issue.priority)}
-        ${statusGlyph(issue.status)}
+        <div class="detail-status-wrap">
+          ${statusPill(issue.status)}
+          ${statusPicker ? statusPickerHtml(issue.status) : ""}
+        </div>
         <div class="detail-more-wrap">
           <span class="detail-icon-button" role="button" aria-label="More actions">${icon("ellipsis", 16)}</span>
           ${detailMenuHtml}
@@ -1140,6 +1166,7 @@ export interface ScreenSpec {
   readonly issue?: AvenIssue | null;
   readonly launchRef?: string | null;
   readonly detailMenu?: boolean;
+  readonly statusPicker?: boolean;
   readonly collapsed?: readonly string[];
   readonly nowSeconds?: number;
   readonly className?: string;
@@ -1211,7 +1238,13 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
   const detailHtml =
     selectedTask === null || issueForSelected === null
       ? ""
-      : renderDetailPanel(selectedTask, issueForSelected, nowSeconds, spec.detailMenu ?? false);
+      : renderDetailPanel(
+          selectedTask,
+          issueForSelected,
+          nowSeconds,
+          spec.detailMenu ?? false,
+          spec.statusPicker ?? false,
+        );
 
   const launchTask =
     spec.launchRef === null || spec.launchRef === undefined
@@ -1404,6 +1437,18 @@ function screenCss() {
   .detail-icon-button { width: 32px; height: 32px; border: 0; border-radius: 0; background: transparent; display: grid; place-items: center; color: var(--body); flex-shrink: 0; }
   .detail-icon-button:active { opacity: 0.65; }
   .detail-more-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .detail-status-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid; flex-shrink: 0; }
+  .status-pill .glyph-slot { margin-top: 0; }
+  .status-pill-text { color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; }
+  .status-pill-chev { display: grid; place-items: center; }
+  .status-popover { position: absolute; top: 38px; right: 0; width: 264px; background: var(--pop); border: 1px solid var(--line); border-radius: 10px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .status-option { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 7px; min-height: 44px; }
+  .status-option .glyph-slot { margin-top: 0; }
+  .status-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .status-option-label { color: var(--body); font-size: 12.5px; line-height: 16px; font-weight: 500; }
+  .status-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
+  .status-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
@@ -1631,6 +1676,41 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
         detailMenu: true,
         className: "catalogue",
       }),
+    },
+    {
+      id: "status-picker",
+      headline: "Change status in one tap",
+      sub: "The status pill opens a picker with a hint for every status; the current one is tinted and marked with a check.",
+      screen: renderScreen(fx, {
+        view: "ready",
+        group: "queue",
+        sort: "queue",
+        selectedRef: "API-83",
+        issue: { ...issueFixture, notes: [], related: [] },
+        statusPicker: true,
+        className: "catalogue",
+      }),
+    },
+    {
+      id: "status-saved",
+      headline: "Saved optimistically, refreshed in place",
+      sub: "The pill switches immediately; the issue and list update once the write lands.",
+      screen: renderScreen(
+        {
+          ...fx,
+          tasks: fx.tasks.map((task) =>
+            task.ref === "API-83" ? { ...task, status: "active" } : task,
+          ),
+        },
+        {
+          view: "ready",
+          group: "queue",
+          sort: "queue",
+          selectedRef: "API-83",
+          issue: { ...issueFixture, status: "active", notes: [], related: [] },
+          className: "catalogue",
+        },
+      ),
     },
     {
       id: "start-agent",

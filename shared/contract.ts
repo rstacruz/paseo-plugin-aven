@@ -244,6 +244,32 @@ export const avenIssue = defineRpc({
   output: avenIssueSchema,
 });
 
+export const avenIssuePatchSchema = z
+  .object({
+    status: z.enum(TASK_STATUSES).optional(),
+  })
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    message: "patch must include at least one field",
+  });
+export type AvenIssuePatch = z.output<typeof avenIssuePatchSchema>;
+
+export const avenEditInputSchema = avenIssueInputSchema.extend({
+  patch: avenIssuePatchSchema,
+});
+export type AvenEditInput = z.output<typeof avenEditInputSchema>;
+
+export const avenEditOutputSchema = z.object({
+  issue: avenIssueSchema.nullable(),
+  applied: avenIssuePatchSchema,
+});
+export type AvenEditOutput = z.output<typeof avenEditOutputSchema>;
+
+export const avenEdit = defineRpc({
+  name: "aven.edit",
+  input: avenEditInputSchema,
+  output: avenEditOutputSchema,
+});
+
 export const avenAttachmentPayloadSchema = z.object({
   encoding: z.literal("base64"),
   mimeType: z.string(),
