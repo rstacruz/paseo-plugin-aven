@@ -3,6 +3,8 @@ import { Platform } from "react-native";
 import { avenTokens } from "./tokens";
 import { avenMonoFont, AVEN_TYPE } from "./typography";
 
+export const FLAT_ICON_HIT_SLOP = 6;
+
 export function createAvenStyles(theme: PluginTheme, compact: boolean) {
   const t = avenTokens(theme);
   const hoverBg = t.hoverBg;
@@ -1001,20 +1003,16 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       lineHeight: 14,
       fontWeight: "500" as const,
     },
-    detailIconButton: {
-      width: 28,
-      height: 28,
-      borderRadius: 6,
-      borderWidth: 1,
-      borderColor: t.line2,
+    flatIconButton: {
+      width: 32,
+      height: 32,
       alignItems: "center" as const,
       justifyContent: "center" as const,
-      backgroundColor: "transparent",
     },
-    detailIconButtonPressed: {
-      backgroundColor: t.raised,
+    flatIconButtonPressed: {
+      opacity: 0.65,
     },
-    detailIconButtonDisabled: {
+    flatIconButtonDisabled: {
       opacity: 0.45,
     },
     detailScroll: {
