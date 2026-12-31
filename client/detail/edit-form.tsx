@@ -29,12 +29,7 @@ import { formatDateLabel } from "./format";
 import { PickerRow } from "./picker";
 import { PriorityPickerRows } from "./priority-picker";
 import { StatusPickerRows } from "./status-picker";
-import {
-  listenForEscape,
-  listenForOutsidePress,
-  openNativeDatePicker,
-  type WebElementNode,
-} from "./web";
+import { listenForEscape, openNativeDatePicker } from "./web";
 
 type OpenPicker = "status" | "priority" | "project" | "epic" | null;
 
@@ -116,7 +111,6 @@ export function EditTaskSheet({
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const mountedRef = useRef(true);
-  const pickerWrapRef = useRef<View & WebElementNode>(null);
   const savingRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -170,11 +164,6 @@ export function EditTaskSheet({
       }),
     [openPicker, requestClose],
   );
-
-  useEffect(() => {
-    if (openPicker === null) return;
-    return listenForOutsidePress(pickerWrapRef, () => setOpenPicker(null));
-  }, [openPicker]);
 
   const save = useCallback(
     async (force: boolean) => {
@@ -462,7 +451,6 @@ export function EditTaskSheet({
       <View style={[styles.editField, openPicker === "status" && styles.editFieldRaised]}>
         <Text style={styles.editFieldLabel}>Status</Text>
         <View
-          ref={openPicker === "status" ? pickerWrapRef : undefined}
           style={[
             styles.editPickerWrap,
             openPicker === "status" && styles.editPickerWrapOpen,
@@ -498,7 +486,6 @@ export function EditTaskSheet({
       <View style={[styles.editField, openPicker === "priority" && styles.editFieldRaised]}>
         <Text style={styles.editFieldLabel}>Priority</Text>
         <View
-          ref={openPicker === "priority" ? pickerWrapRef : undefined}
           style={[
             styles.editPickerWrap,
             openPicker === "priority" && styles.editPickerWrapOpen,
@@ -539,9 +526,6 @@ export function EditTaskSheet({
       >
         <Text style={styles.editFieldLabel}>Project · Epic</Text>
         <View
-          ref={
-            openPicker === "project" || openPicker === "epic" ? pickerWrapRef : undefined
-          }
           style={[
             styles.editPickerWrap,
             (openPicker === "project" || openPicker === "epic") &&
@@ -817,10 +801,23 @@ export function EditTaskSheet({
         title="Edit task"
         open
         onOpenChange={(open) => {
-          if (!open) requestClose();
+          if (open) return;
+          if (openPicker !== null) {
+            setOpenPicker(null);
+            return;
+          }
+          requestClose();
         }}
       >
         <Modal.Content contentContainerStyle={styles.editModalContent}>
+          {openPicker !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close picker"
+              onPress={() => setOpenPicker(null)}
+              style={styles.editPickerScrim}
+            />
+          ) : null}
           <View style={styles.editCompactHeader}>
             <Text style={styles.editHeaderRef}>{baseline.ref}</Text>
           </View>
@@ -838,10 +835,24 @@ export function EditTaskSheet({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Close edit form"
-        onPress={requestClose}
+        onPress={() => {
+          if (openPicker !== null) {
+            setOpenPicker(null);
+            return;
+          }
+          requestClose();
+        }}
         style={styles.editScrim}
       />
       <View accessibilityLabel="Edit task" style={styles.editSheet}>
+        {openPicker !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close picker"
+            onPress={() => setOpenPicker(null)}
+            style={styles.editPickerScrim}
+          />
+        ) : null}
         <View style={styles.editHeader}>
           <Text style={styles.editHeaderTitle}>Edit task</Text>
           <Text style={styles.editHeaderRef}>{baseline.ref}</Text>
