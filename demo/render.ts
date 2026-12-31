@@ -1672,7 +1672,7 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     {
       id: "status-picker",
       headline: "Change status in one tap",
-      sub: "The status pill opens a picker with a hint for every status; the current one is tinted with a check.",
+      sub: "The status pill opens a picker with a hint for every status; the current one is tinted and marked with a check.",
       screen: renderScreen(fx, {
         view: "ready",
         group: "queue",
@@ -1686,15 +1686,23 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     {
       id: "status-saved",
       headline: "Saved optimistically, refreshed in place",
-      sub: "The pill switches immediately and the list and counts update once the write lands.",
-      screen: renderScreen(fx, {
-        view: "ready",
-        group: "queue",
-        sort: "queue",
-        selectedRef: "API-83",
-        issue: { ...issueFixture, status: "active", notes: [], related: [] },
-        className: "catalogue",
-      }),
+      sub: "The pill switches immediately; the issue and list update once the write lands.",
+      screen: renderScreen(
+        {
+          ...fx,
+          tasks: fx.tasks.map((task) =>
+            task.ref === "API-83" ? { ...task, status: "active" } : task,
+          ),
+        },
+        {
+          view: "ready",
+          group: "queue",
+          sort: "queue",
+          selectedRef: "API-83",
+          issue: { ...issueFixture, status: "active", notes: [], related: [] },
+          className: "catalogue",
+        },
+      ),
     },
     {
       id: "start-agent",
