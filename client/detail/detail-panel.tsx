@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { openExternalUrl, useRpc } from "@getpaseo/plugin/client";
-import { copyText, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
 import { avenIssue, type AvenIssue, type AvenProject } from "../../shared/contract";
@@ -86,7 +86,6 @@ export function AvenDetailPanel({
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
   const fetchIssue = useRpc(avenIssue);
-  const toast = useToast();
 
   const [issue, setIssue] = useState<AvenIssue | null>(initialIssue);
   const [loading, setLoading] = useState(initialIssue === null);
@@ -174,14 +173,6 @@ export function AvenDetailPanel({
       }),
     [],
   );
-
-  const copyRef = useCallback(() => {
-    const ref = issueRef.current?.ref ?? task.ref;
-    void copyText(ref).then(
-      () => toast.show(`Copied ${ref}`, { variant: "success" }),
-      () => toast.error("Could not copy task ref"),
-    );
-  }, [task.ref, toast]);
 
   const edit = useIssueEdit({
     issue,
@@ -396,7 +387,6 @@ export function AvenDetailPanel({
           onStartAgent={onStartAgent}
           onRefresh={() => void load()}
           onClose={onClose}
-          onCopyRef={copyRef}
         />
         {edit.error === null ? null : (
           <View accessibilityRole="alert" style={styles.editErrorBar}>

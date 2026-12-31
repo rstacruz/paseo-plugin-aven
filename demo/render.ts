@@ -457,8 +457,6 @@ const ICON_PATHS = {
     '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   settings:
     '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
-  copy:
-    '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   sparkles:
     '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
   fileText:
@@ -602,7 +600,7 @@ function renderChips(
   const cues = buildRowCues(task, { nowSeconds, today });
   const imageCount = task.attachments.filter((item) => item.mediaType.startsWith("image/")).length;
   const parts: string[] = [];
-  parts.push(`<span class="chip"><span class="chip-text">${esc(task.ref)}</span></span>`);
+  parts.push(`<span class="chip chip-copy" role="button" aria-label="Copy ${esc(task.ref)}" title="Copy ${esc(task.ref)}"><span class="chip-text">${esc(task.ref)}</span></span>`);
   const projectName = task.project || task.projectKey;
   if (projectName.length > 0) {
     parts.push(
@@ -1165,8 +1163,6 @@ function renderDetailPanel(
   const detailMenuHtml = detailMenu
     ? `<div class="detail-more-menu" role="menu" aria-label="More actions">
         <div class="menu-item" role="menuitem" aria-label="Start agent"><span class="detail-menu-label">${icon("sparkles", 13)}<span class="menu-item-text">Start agent</span></span></div>
-        <div class="menu-item" role="menuitem" aria-label="Copy ref"><span class="detail-menu-label">${icon("copy", 13)}<span class="menu-item-text">Copy ref</span></span><span class="menu-item-count">${esc(issue.ref)}</span></div>
-        <div class="detail-menu-divider"></div>
         <div class="menu-item" role="menuitem" aria-label="Refresh task details"><span class="detail-menu-label">${icon("refresh", 13)}<span class="menu-item-text">Refresh</span></span></div>
       </div>`
     : "";
@@ -1551,6 +1547,8 @@ function screenCss() {
   .row-title-closed { color: var(--muted); }
   .row-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding-top: 2px; flex-shrink: 0; max-width: 48%; }
   .chip { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line2); background: transparent; flex-shrink: 0; }
+  .chip-copy { cursor: pointer; }
+  .chip-copy:active { opacity: 0.65; }
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
@@ -1614,7 +1612,6 @@ function screenCss() {
   .edit-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
-  .detail-menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
@@ -1894,7 +1891,7 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     {
       id: "detail-menu",
       headline: "Rare actions, one click away",
-      sub: "The overflow menu keeps Start agent, Copy ref, and Refresh off the reading surface.",
+      sub: "The overflow menu keeps Start agent and Refresh off the reading surface.",
       screen: renderScreen(fx, {
         view: "ready",
         group: "queue",
