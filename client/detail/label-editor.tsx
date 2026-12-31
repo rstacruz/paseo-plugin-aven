@@ -235,7 +235,7 @@ export function LabelEditor({
               pressed && !creating && !disabled && styles.labelOptionPressed,
             ]}
           >
-            <View style={styles.labelCreateIcon}>
+            <View pointerEvents="none" style={styles.labelCreateIcon}>
               {creating ? (
                 <ActivityIndicator size="small" color={tokens.accent} />
               ) : (
@@ -265,7 +265,10 @@ export function LabelEditor({
                 disabled && styles.labelOptionDisabled,
               ]}
             >
-              <View style={[styles.labelCheck, checked && styles.labelCheckChecked]}>
+              <View
+                pointerEvents="none"
+                style={[styles.labelCheck, checked && styles.labelCheckChecked]}
+              >
                 {checked ? <Icon name="Check" size={11} color={tokens.onFill} /> : null}
               </View>
               <Text style={styles.labelOptionText} numberOfLines={1}>
