@@ -268,7 +268,7 @@ function fail(code: AvenError["code"], message: string, stderr?: string): IssueD
   };
 }
 
-function classifyCliError(error: AvenError, ref: string) {
+export function classifyCliError(error: AvenError, ref: string) {
   if (error.code !== "exit") return error;
   const stderr = error.stderr ?? error.message;
   if (/error unknown-ref\b/.test(stderr)) {

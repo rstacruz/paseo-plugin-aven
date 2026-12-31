@@ -346,6 +346,9 @@ export const AVEN_ERROR_CODES = [
   "unsupported-media",
   "too-large",
   "missing-blob",
+  "invalid-input",
+  "conflict",
+  "busy",
   "unknown",
 ] as const;
 export type AvenErrorCode = (typeof AVEN_ERROR_CODES)[number];

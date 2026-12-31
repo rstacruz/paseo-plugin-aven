@@ -89,7 +89,7 @@ export function PriorityGlyph({
   );
 }
 
-function statusColor(status: TaskStatus, tokens: AvenTokens) {
+export function statusColor(status: TaskStatus, tokens: AvenTokens) {
   switch (status) {
     case "active":
       return tokens.stActive;

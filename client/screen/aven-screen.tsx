@@ -82,6 +82,7 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
   const loadingRef = useRef(false);
+  const writingRef = useRef(false);
   const hydratedRef = useRef(false);
   const touchedRef = useRef(false);
 
@@ -240,6 +241,14 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     [closedDays, fetchSnapshot, workspace],
   );
 
+  const handleWritingChange = useCallback(
+    (writing: boolean) => {
+      writingRef.current = writing;
+      if (!writing && mountedRef.current) void load(true, false);
+    },
+    [load],
+  );
+
   useEffect(() => {
     if (!settingsSettled) return;
     void load(false, false);
@@ -252,7 +261,9 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   }, [closedDays, workspace]);
 
   useSubscription(avenWatch, watchInput, (nextSnapshot) => {
-    if (!mountedRef.current || !settingsSettled || loadingRef.current) return;
+    if (!mountedRef.current || !settingsSettled || loadingRef.current || writingRef.current) {
+      return;
+    }
     if (snapshot !== null && snapshot.generatedAt > nextSnapshot.generatedAt) return;
     setSnapshot(nextSnapshot);
     rememberSnapshot(snapshotCacheKey({ workspace, closedDays }), nextSnapshot);
@@ -338,6 +349,21 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const startSelectedAgent = useCallback(() => {
     if (selectedTask !== null) setLaunchTask(selectedTask);
   }, [selectedTask]);
+
+  const handleIssueChanged = useCallback((issue: AvenIssue) => {
+    detailCacheRef.current.set(issue.ref, issue);
+    setSnapshot((current) => {
+      if (current === null) return current;
+      const existing = current.tasks.find((task) => task.ref === issue.ref);
+      if (existing === undefined || existing.status === issue.status) return current;
+      return {
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task.ref === issue.ref ? { ...task, status: issue.status } : task,
+        ),
+      };
+    });
+  }, []);
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
   const hasFilters =
@@ -495,6 +521,8 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
           containerWidth={screenWidth}
           onStartAgent={selectedTask === null ? undefined : startSelectedAgent}
           onIssueLoaded={rememberIssue}
+          onWritingChange={handleWritingChange}
+          onIssueChanged={handleIssueChanged}
           onWidthFractionChange={handleWidthFractionChange}
           onClose={closeDetail}
           onOpenTask={openTaskByRef}

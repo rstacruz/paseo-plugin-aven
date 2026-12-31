@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Platform } from "react-native";
-import { avenTokens } from "./tokens";
+import { avenTokens, withAlpha } from "./tokens";
 import { avenMonoFont, AVEN_TYPE } from "./typography";
 
 export const FLAT_ICON_HIT_SLOP = 6;
@@ -1010,6 +1010,109 @@ export function createAvenStyles(theme: PluginTheme, compact: boolean) {
       left: 0,
       zIndex: 85,
       backgroundColor: "transparent",
+    },
+    statusWrap: {
+      position: "relative" as const,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      zIndex: 90,
+    },
+    statusPill: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 6,
+      height: 32,
+      borderRadius: 999,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      flexShrink: 0,
+    },
+    statusPillPressed: {
+      opacity: 0.7,
+    },
+    statusPillDisabled: {
+      opacity: 0.45,
+    },
+    statusPillText: {
+      color: t.ink,
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "600" as const,
+    },
+    statusPopover: {
+      position: "absolute" as const,
+      top: 38,
+      right: 0,
+      width: 264,
+      backgroundColor: t.pop,
+      borderWidth: 1,
+      borderColor: t.line,
+      borderRadius: 10,
+      padding: 4,
+      zIndex: 90,
+      ...popShadow,
+    },
+    statusOption: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 10,
+      paddingHorizontal: 9,
+      paddingVertical: 7,
+      borderRadius: 7,
+      minHeight: 44,
+    },
+    statusOptionText: {
+      flex: 1,
+      minWidth: 0,
+      gap: 1,
+    },
+    statusOptionLabel: {
+      color: t.body,
+      fontSize: 12.5,
+      lineHeight: 16,
+      fontWeight: "500" as const,
+    },
+    statusOptionHint: {
+      color: t.faint,
+      fontSize: 10.5,
+      lineHeight: 14,
+    },
+    statusOptionCheck: {
+      marginLeft: 4,
+    },
+    statusErrorBar: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 8,
+      paddingHorizontal: compact ? 12 : 14,
+      paddingVertical: 8,
+      backgroundColor: withAlpha(t.bad, 0.1),
+      borderBottomWidth: 1,
+      borderColor: withAlpha(t.bad, 0.28),
+      flexShrink: 0,
+    },
+    statusErrorText: {
+      flex: 1,
+      minWidth: 0,
+      color: t.bad,
+      fontSize: 11.5,
+      lineHeight: 15,
+    },
+    statusErrorAction: {
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: withAlpha(t.bad, 0.4),
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
+    statusErrorActionPressed: {
+      opacity: 0.65,
+    },
+    statusErrorActionText: {
+      color: t.bad,
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "600" as const,
     },
     detailMenuItemLabel: {
       flexDirection: "row" as const,

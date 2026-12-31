@@ -1,6 +1,7 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   avenAttachment,
+  avenEdit,
   avenIssue,
   avenSendOptions,
   avenSnapshot,
@@ -11,6 +12,7 @@ import {
 import { avenDisplaySettings, avenLaunchSettings, avenPromptsSettings } from "../shared/settings";
 import { AvenAttachmentService } from "./aven/attachments";
 import { fetchIssueDetail } from "./aven/detail";
+import { editIssue } from "./aven/edit";
 import { sendOptionsHandler } from "./aven/projects";
 import { startAgentHandler } from "./aven/launch";
 import { AvenSnapshotService } from "./aven/snapshot";
@@ -50,6 +52,11 @@ export function contributeServer(server: PluginServerContext) {
     const result = await fetchIssueDetail(input.ref, { workspace: input.workspace });
     if (!result.ok) throw result.error;
     return result.issue;
+  });
+  server.handle(avenEdit, async (input) => {
+    const result = await editIssue(input.ref, input.patch, { workspace: input.workspace });
+    if (!result.ok) throw result.error;
+    return { issue: result.issue, applied: result.applied };
   });
   server.handle(avenSendOptions, (input, context) =>
     sendOptionsHandler(input, context.paseo),
