@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { PanResponder, Pressable, View } from "react-native";
 import { avenIssue, type AvenIssue } from "../../shared/contract";
 import type { Task } from "../../shared/types";
-import { avenErrorText, formatAsOf } from "../list/format";
+import { avenErrorText } from "../list/format";
 import { createAvenStyles } from "../theme/styles";
 import { AttachmentLightbox, type AttachmentPreview } from "./attachments";
 import { DetailBody } from "./detail-body";
@@ -32,7 +32,6 @@ export interface AvenDetailPanelProps {
   readonly task: Task;
   readonly epicTask: Task | null;
   readonly projectName: string;
-  readonly snapshotGeneratedAt: string | null;
   readonly nowMs: number;
   readonly workspace?: string;
   readonly initialIssue: AvenIssue | null;
@@ -53,7 +52,6 @@ export function AvenDetailPanel({
   task,
   epicTask,
   projectName,
-  snapshotGeneratedAt,
   nowMs,
   workspace,
   initialIssue,
@@ -74,9 +72,6 @@ export function AvenDetailPanel({
   const [loading, setLoading] = useState(initialIssue === null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadedAt, setLoadedAt] = useState<string | null>(
-    initialIssue !== null ? snapshotGeneratedAt : null,
-  );
   const [localFraction, setLocalFraction] = useState<number | null>(widthFraction);
   const [resizing, setResizing] = useState(false);
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
@@ -102,7 +97,6 @@ export function AvenDetailPanel({
       if (requestId !== requestRef.current) return;
       issueRef.current = result;
       setIssue(result);
-      setLoadedAt(new Date().toISOString());
       onIssueLoadedRef.current(result);
     } catch (reason) {
       if (requestId !== requestRef.current) return;
@@ -225,7 +219,6 @@ export function AvenDetailPanel({
     [],
   );
 
-  const asOf = formatAsOf(loadedAt ?? snapshotGeneratedAt, nowMs);
   const panelWidth = compact ? null : panelWidthFor(localFraction, containerWidth);
   const busy = loading || refreshing;
 
@@ -266,8 +259,6 @@ export function AvenDetailPanel({
           refText={issue?.ref ?? task.ref}
           priority={issue?.priority ?? task.priority}
           status={issue?.status ?? task.status}
-          asOfLabel={asOf.label}
-          asOfFull={asOf.full}
           busy={busy}
           onRefresh={() => void load()}
           onClose={onClose}
