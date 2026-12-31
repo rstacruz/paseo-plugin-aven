@@ -448,19 +448,6 @@ export function AvenDetailPanel({
             onPreviewAttachment={setPreview}
           />
         </ScrollView>
-        {editOpen && issue !== null ? (
-          <EditTaskSheet
-            theme={theme}
-            compact={compact}
-            issue={issue}
-            projects={projects}
-            tasks={tasks}
-            workspace={workspace}
-            onSavingChange={(saving) => onWritingChangeRef.current?.(saving)}
-            onClose={() => setEditOpen(false)}
-            onSaved={handleEditSaved}
-          />
-        ) : null}
         {!editOpen && issue !== null ? (
           <Pressable
             accessibilityRole="button"
@@ -472,6 +459,19 @@ export function AvenDetailPanel({
           </Pressable>
         ) : null}
       </View>
+      {editOpen && issue !== null ? (
+        <EditTaskSheet
+          theme={theme}
+          compact={compact}
+          issue={issue}
+          projects={projects}
+          tasks={tasks}
+          workspace={workspace}
+          onSavingChange={(saving) => onWritingChangeRef.current?.(saving)}
+          onClose={() => setEditOpen(false)}
+          onSaved={handleEditSaved}
+        />
+      ) : null}
       {preview === null ? null : (
         <AttachmentLightbox
           theme={theme}

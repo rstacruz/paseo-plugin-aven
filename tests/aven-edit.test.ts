@@ -44,6 +44,7 @@ interface EditEnvOptions {
   showDueOn?: string;
   showUpdatedAt?: string;
   showEpicRef?: string;
+  showEpicAfterRef?: string;
   epicMode?: string;
   epicMarker?: boolean;
 }
@@ -53,8 +54,15 @@ function envForEdit(options: EditEnvOptions = {}) {
   const editArgsPath = join(scratchRoot, `edit-args-${counter++}.json`);
   const epicArgsPath = join(scratchRoot, `epic-args-${counter++}.json`);
   const epicMarkerPath = join(scratchRoot, `epic-marker-${counter++}.json`);
+  const epicCallsPath = join(scratchRoot, `epic-calls-${counter++}.jsonl`);
   const optional: Record<string, string> = {};
-  if (options.epicMarker) optional.FAKE_AVEN_EPIC_MARKER_FILE = epicMarkerPath;
+  optional.FAKE_AVEN_EPIC_CALLS_FILE = epicCallsPath;
+  if (options.epicMarker || options.showEpicAfterRef !== undefined) {
+    optional.FAKE_AVEN_EPIC_MARKER_FILE = epicMarkerPath;
+  }
+  if (options.showEpicAfterRef !== undefined) {
+    optional.FAKE_AVEN_SHOW_EPIC_AFTER_REF = options.showEpicAfterRef;
+  }
   if (options.showStatus !== undefined) optional.FAKE_AVEN_SHOW_STATUS = options.showStatus;
   if (options.showPriority !== undefined) optional.FAKE_AVEN_SHOW_PRIORITY = options.showPriority;
   if (options.showTitle !== undefined) optional.FAKE_AVEN_SHOW_TITLE = options.showTitle;
@@ -71,6 +79,7 @@ function envForEdit(options: EditEnvOptions = {}) {
     argsPath,
     editArgsPath,
     epicArgsPath,
+    epicCallsPath,
     env: {
       ...process.env,
       AVEN_BIN: fakeBin,
@@ -366,16 +375,20 @@ describe("aven edit runner", () => {
   });
 
   it("adds an epic membership alongside one batched edit", async () => {
-    const setup = envForEdit({ showEpicRef: "HOM-E7K2", showTitle: "Epic task" });
+    const setup = envForEdit({
+      showEpicRef: "",
+      showEpicAfterRef: "HOM-NEW1",
+      showTitle: "Epic task",
+    });
     const result = await editIssue(
       "HOM-A3F9",
-      { title: "Epic task", epic: { ref: "HOM-E7K2" } },
+      { title: "Epic task", epic: { ref: "HOM-NEW1" } },
       { env: setup.env, workspace: "work" },
     );
     assert.equal(result.ok, true);
     if (!result.ok) return;
-    assert.equal(result.issue?.epicParent?.ref, "HOM-E7K2");
-    assert.deepEqual(result.applied, { title: "Epic task", epic: { ref: "HOM-E7K2" } });
+    assert.equal(result.issue?.epicParent?.ref, "HOM-NEW1");
+    assert.deepEqual(result.applied, { title: "Epic task", epic: { ref: "HOM-NEW1" } });
     const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
     assert.deepEqual(editArgs, ["edit", "HOM-A3F9", "--title", "Epic task", "--workspace", "work"]);
     const epicArgs = JSON.parse(await readFile(setup.epicArgsPath, "utf8")) as string[];
@@ -383,14 +396,14 @@ describe("aven edit runner", () => {
       "epic",
       "add",
       "HOM-A3F9",
-      "HOM-E7K2",
+      "HOM-NEW1",
       "--workspace",
       "work",
     ]);
   });
 
   it("runs only epic add when the epic is the sole change", async () => {
-    const setup = envForEdit({ showEpicRef: "HOM-NEW1" });
+    const setup = envForEdit({ showEpicRef: "", showEpicAfterRef: "HOM-NEW1" });
     const result = await editIssue("HOM-A3F9", { epic: { ref: "HOM-NEW1" } }, { env: setup.env });
     assert.equal(result.ok, true);
     if (!result.ok) return;
@@ -398,6 +411,37 @@ describe("aven edit runner", () => {
     await assert.rejects(readFile(setup.editArgsPath, "utf8"));
     const epicArgs = JSON.parse(await readFile(setup.epicArgsPath, "utf8")) as string[];
     assert.deepEqual(epicArgs, ["epic", "add", "HOM-A3F9", "HOM-NEW1"]);
+  });
+
+  it("reassigns an epic by removing the current link before adding the next", async () => {
+    const setup = envForEdit({ showEpicAfterRef: "HOM-NEW1" });
+    const result = await editIssue(
+      "HOM-A3F9",
+      { epic: { ref: "HOM-NEW1" } },
+      { env: setup.env, workspace: "work" },
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.epicParent?.ref, "HOM-NEW1");
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+    const calls = (await readFile(setup.epicCallsPath, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as string[]);
+    assert.deepEqual(calls, [
+      ["epic", "remove", "HOM-A3F9", "HOM-E7K2", "--workspace", "work"],
+      ["epic", "add", "HOM-A3F9", "HOM-NEW1", "--workspace", "work"],
+    ]);
+  });
+
+  it("skips epic commands when the epic is unchanged", async () => {
+    const setup = envForEdit();
+    const result = await editIssue("HOM-A3F9", { epic: { ref: "HOM-E7K2" } }, { env: setup.env });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.issue?.epicParent?.ref, "HOM-E7K2");
+    await assert.rejects(readFile(setup.editArgsPath, "utf8"));
+    await assert.rejects(readFile(setup.epicCallsPath, "utf8"));
   });
 
   it("removes the current epic resolved from epicParent", async () => {
@@ -494,8 +538,9 @@ describe("aven edit runner", () => {
     }> = [
       { mode: "invalid-status", code: "invalid-input", message: /rejected/, stderr: /invalid-status/ },
       { mode: "invalid-priority", code: "invalid-input", message: /rejected/, stderr: /invalid-priority/ },
-      { mode: "invalid-project", code: "invalid-input", message: /rejected/, stderr: /invalid-project/ },
-      { mode: "invalid-date", code: "invalid-input", message: /rejected/, stderr: /invalid-date/ },
+      { mode: "unknown-project", code: "invalid-input", message: /rejected/, stderr: /unknown-project/ },
+      { mode: "invalid-available-at", code: "invalid-input", message: /rejected/, stderr: /invalid-available-at/ },
+      { mode: "invalid-due", code: "invalid-input", message: /rejected/, stderr: /invalid-due/ },
       { mode: "not-found", code: "not-found", message: /not found/, stderr: /unknown-ref/ },
       { mode: "task-not-found", code: "not-found", message: /not found/, stderr: /task-not-found/ },
       { mode: "conflict", code: "conflict", message: /conflicts/, stderr: /conflicted-field/ },
@@ -558,10 +603,10 @@ describe("aven edit runner", () => {
       { mode: "conflict", code: "conflict", message: /conflicts/ },
     ];
     for (const item of cases) {
-      const setup = envForEdit({ epicMode: item.mode });
+      const setup = envForEdit({ epicMode: item.mode, showEpicRef: "" });
       const result = await editIssue(
         "HOM-A3F9",
-        { epic: { ref: "HOM-E7K2" } },
+        { epic: { ref: "HOM-NEW1" } },
         { env: setup.env },
       );
       assert.equal(result.ok, false, item.mode);
@@ -672,14 +717,21 @@ describe("edit draft diff", () => {
     assert.equal(countEditDraftChanges(dated, draft), 0);
   });
 
-  it("sends only changed fields and trims the title", () => {
+  it("sends only changed fields, keeps title tags and trims the title", () => {
     const draft = {
       ...editDraftFromIssue(issue),
       title: "  New title  ",
       status: "active" as const,
     };
-    assert.deepEqual(diffEditDraft(issue, draft), { title: "New title", status: "active" });
+    assert.deepEqual(diffEditDraft(issue, draft), {
+      title: "[26HOM] New title",
+      status: "active",
+    });
     assert.equal(countEditDraftChanges(issue, draft), 2);
+    const untagged = { ...issue, tags: [] };
+    assert.deepEqual(diffEditDraft(untagged, { ...editDraftFromIssue(untagged), title: "New" }), {
+      title: "New",
+    });
   });
 
   it("clears dates with null and sets dates with the entered expression", () => {

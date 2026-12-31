@@ -44,7 +44,10 @@ function dateChange(current: string | null, draft: string) {
 export function diffEditDraft(issue: AvenIssue, draft: EditDraft) {
   const patch: AvenIssuePatch = {};
   const title = draft.title.trim();
-  if (title.length > 0 && title !== issue.title.trim()) patch.title = title;
+  if (title.length > 0 && title !== issue.title.trim()) {
+    const tags = issue.tags.map((tag) => `[${tag}]`).join(" ");
+    patch.title = tags.length > 0 ? `${tags} ${title}` : title;
+  }
   if (draft.status !== issue.status) patch.status = draft.status;
   if (draft.priority !== issue.priority) patch.priority = draft.priority;
   if (draft.projectKey !== issue.projectKey) patch.project = draft.projectKey;

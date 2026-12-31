@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const argsFile = process.env.FAKE_AVEN_ARGS_FILE;
@@ -21,12 +21,16 @@ if (args[0] === "edit") {
     process.stderr.write("error invalid-priority input=bogus\n");
     process.exit(1);
   }
-  if (mode === "invalid-project") {
-    process.stderr.write("error invalid-project input=bogus\n");
+  if (mode === "unknown-project") {
+    process.stderr.write("error unknown-project input=bogus\n");
     process.exit(1);
   }
-  if (mode === "invalid-date") {
-    process.stderr.write("error invalid-date input=bogus\n");
+  if (mode === "invalid-available-at") {
+    process.stderr.write("error invalid-available-at value=bogus\n");
+    process.exit(1);
+  }
+  if (mode === "invalid-due") {
+    process.stderr.write("error invalid-due value=bogus\n");
     process.exit(1);
   }
   if (mode === "not-found") {
@@ -53,6 +57,8 @@ if (args[0] === "edit") {
 } else if (args[0] === "epic") {
   const epicArgsFile = process.env.FAKE_AVEN_EPIC_ARGS_FILE;
   if (epicArgsFile) writeFileSync(epicArgsFile, JSON.stringify(args));
+  const epicCallsFile = process.env.FAKE_AVEN_EPIC_CALLS_FILE;
+  if (epicCallsFile) appendFileSync(epicCallsFile, `${JSON.stringify(args)}\n`);
   const mode = process.env.FAKE_AVEN_EPIC_MODE ?? "success";
   if (mode === "fail") {
     process.stderr.write("error epic-update-failed: cannot change epic\n");
@@ -218,7 +224,20 @@ if (args[0] === "edit") {
             };
     }
     const epicMarker = process.env.FAKE_AVEN_EPIC_MARKER_FILE;
-    if (epicMarker && existsSync(epicMarker)) payload.task.epic_parent = null;
+    if (epicMarker && existsSync(epicMarker)) {
+      const afterRef = process.env.FAKE_AVEN_SHOW_EPIC_AFTER_REF ?? "";
+      payload.task.epic_parent =
+        afterRef === ""
+          ? null
+          : {
+              ref: afterRef,
+              id: `ID-${afterRef}`,
+              title: `Epic ${afterRef}`,
+              status: "active",
+              priority: "medium",
+              open: true,
+            };
+    }
     process.stdout.write(JSON.stringify(payload));
   }
 } else {

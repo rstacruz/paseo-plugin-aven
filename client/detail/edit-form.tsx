@@ -17,6 +17,7 @@ import {
   editDraftFromIssue,
   type EditDraft,
 } from "../../shared/edit-draft";
+import { splitTitleTags } from "../../shared/payload";
 import { priorityLabel } from "../../shared/priority";
 import { statusLabel } from "../../shared/status";
 import type { Task } from "../../shared/types";
@@ -59,9 +60,11 @@ function applyPatchToIssue(
       };
     }
   }
+  const parsedTitle = patch.title === undefined ? null : splitTitleTags(patch.title);
   return {
     ...issue,
-    title: patch.title ?? issue.title,
+    title: parsedTitle?.title ?? issue.title,
+    tags: parsedTitle?.tags ?? issue.tags,
     status: patch.status ?? issue.status,
     priority: patch.priority ?? issue.priority,
     projectKey: patch.project ?? issue.projectKey,

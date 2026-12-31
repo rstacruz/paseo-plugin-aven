@@ -34,7 +34,9 @@ function classifyEditError(error: AvenError, ref: string) {
       exitCode: error.exitCode,
     });
   }
-  if (/error (?:invalid-status|invalid-priority|invalid-task-update|invalid-project|invalid-date|invalid-due)\b/.test(stderr)) {
+  if (
+    /error (?:invalid-|unknown-project|ambiguous-|available-at-empty|due-empty)/.test(stderr)
+  ) {
     return new AvenError({
       code: "invalid-input",
       message: "Aven rejected the task update.",
@@ -127,7 +129,7 @@ export async function editIssue(
 
   let current: IssueDetail | null = null;
   const needsCurrent =
-    options.expectedUpdatedAt !== undefined || applied.epic === null;
+    options.expectedUpdatedAt !== undefined || applied.epic !== undefined;
   if (needsCurrent) {
     const currentResult = await fetchIssueDetail(ref, fetchOptions);
     if (!currentResult.ok) return { ok: false, error: currentResult.error };
@@ -156,17 +158,20 @@ export async function editIssue(
   }
 
   if (applied.epic !== undefined) {
-    const epicArgs: string[] | null =
-      applied.epic !== null
-        ? ["epic", "add", ref, applied.epic.ref]
-        : current?.epicParent
-          ? ["epic", "remove", ref, current.epicParent.ref]
-          : null;
-    if (epicArgs !== null) {
-      if (workspace) epicArgs.push("--workspace", workspace);
-      const run = await runAven(epicArgs, {
+    const nextEpicRef = applied.epic === null ? null : applied.epic.ref;
+    const currentEpicRef = current?.epicParent?.ref ?? null;
+    const epicCommands: string[][] = [];
+    if (currentEpicRef !== null && currentEpicRef !== nextEpicRef) {
+      epicCommands.push(["epic", "remove", ref, currentEpicRef]);
+    }
+    if (nextEpicRef !== null && nextEpicRef !== currentEpicRef) {
+      epicCommands.push(["epic", "add", ref, nextEpicRef]);
+    }
+    for (const command of epicCommands) {
+      if (workspace) command.push("--workspace", workspace);
+      const run = await runAven(command, {
         ...runOptions,
-        label: `aven ${epicArgs.slice(0, 2).join(" ")}`,
+        label: `aven ${command.slice(0, 2).join(" ")}`,
       });
       if (!run.ok) return { ok: false, error: classifyEditError(run.error, ref) };
     }
