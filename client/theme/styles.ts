@@ -2300,6 +2300,55 @@ export function createSettingsStyles(theme: PluginTheme, compact: boolean) {
       flex: 1,
       backgroundColor: colors.surface0,
     },
+    section: {
+      marginBottom: 24,
+    },
+    sectionHeader: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "space-between" as const,
+      marginBottom: 12,
+      marginLeft: 4,
+    },
+    sectionTitleRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 8,
+    },
+    sectionTitle: {
+      color: colors.foregroundMuted,
+      fontSize: theme.fontSize?.sm ?? 13,
+      lineHeight: 18,
+      fontWeight: "400" as const,
+    },
+    sectionInfoButton: {
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      padding: 4,
+      marginLeft: -4,
+      borderRadius: 999,
+    },
+    sectionInfoButtonPressed: {
+      backgroundColor: colors.surface2,
+    },
+    sectionInfoBox: {
+      borderWidth: 1,
+      borderColor: t.line,
+      borderRadius: 8,
+      backgroundColor: colors.surface1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      marginHorizontal: 2,
+      marginBottom: 10,
+    },
+    sectionInfoText: {
+      color: colors.foregroundMuted,
+      fontSize: 12,
+      lineHeight: 17,
+    },
+    sectionContent: {
+      gap: 12,
+    },
     content: {
       paddingHorizontal: compact ? 20 : 32,
       paddingTop: compact ? 20 : 28,
