@@ -60,13 +60,13 @@
   .toolbar { background: var(--page); border-bottom: 1px solid var(--line); z-index: 60; flex-shrink: 0; }
   .tabs-row { display: flex; align-items: flex-end; gap: 12px; padding: 4px 18px 0; min-width: 0; }
   .tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; flex-wrap: wrap; }
-  .tab { display: flex; align-items: center; gap: 6px; padding: 8px 7px 9px; border-bottom: 2px solid transparent; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 10px 7px 11px; border-bottom: 2px solid transparent; }
   .tab-active { border-bottom-color: var(--accent); }
   .tab-text { color: var(--muted); font-size: 12.5px; line-height: 16px; font-weight: 500; }
   .tab-text.active { color: var(--ink); font-weight: 600; }
   .tab-count { font-family: var(--mono); font-size: 9.5px; line-height: 13px; font-weight: 500; color: var(--muted); background: var(--raised); border-radius: 999px; padding: 1px 5px; min-width: 18px; text-align: center; overflow: hidden; }
   .tab-count.active { background: var(--tint); color: var(--accent); }
-  .more-wrap { position: relative; padding-bottom: 4px; display: flex; align-items: center; justify-content: center; }
+  .more-wrap { position: relative; padding-bottom: 7px; display: flex; align-items: center; justify-content: center; }
   .more-button { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
   .more-menu { position: absolute; top: 34px; left: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .more-section { padding-bottom: 2px; }
@@ -78,7 +78,7 @@
   .menu-item-text.selected { color: var(--ink); font-weight: 600; }
   .menu-item-count { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; }
   .menu-check { color: var(--accent); font-size: 12px; line-height: 14px; }
-  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 5px; }
+  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 7px; }
   .dropdown-wrap { position: relative; }
   .control-button { height: 28px; border-radius: 7px; border: 1px solid var(--line2); background: var(--panel); padding: 0 9px; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .control-button svg { color: var(--faint); flex-shrink: 0; }
@@ -130,6 +130,8 @@
   .row-title-closed { color: var(--muted); }
   .row-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding-top: 2px; flex-shrink: 0; max-width: 48%; }
   .chip { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line2); background: transparent; flex-shrink: 0; }
+  .chip-copy { cursor: pointer; }
+  .chip-copy:active { opacity: 0.65; }
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
@@ -193,9 +195,34 @@
   .status-option-hint, .priority-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
   .status-option-check, .priority-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-fab { position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 26px; background: var(--fill); border: 1px solid var(--fill-top); color: var(--on-fill); display: grid; place-items: center; z-index: 84; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .edit-overlay { position: absolute; inset: 0; z-index: 95; }
+  .edit-scrim { position: absolute; inset: 0; background: var(--shade); }
+  .edit-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .edit-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .edit-ref { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
+  .edit-header-spacer { flex: 1; min-width: 4px; }
+  .edit-close { width: 32px; height: 32px; display: grid; place-items: center; color: var(--body); }
+  .edit-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .edit-field { display: flex; flex-direction: column; gap: 6px; }
+  .edit-label { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; }
+  .edit-helper { color: var(--faint); font-size: 11px; line-height: 15px; }
+  .edit-input { min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 12.5px; line-height: 17px; padding: 8px 10px; display: flex; align-items: center; }
+  .edit-pair { display: flex; align-items: center; gap: 6px; }
+  .edit-pair > .edit-trigger, .edit-date-input { flex: 1; min-width: 0; }
+  .edit-trigger { display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); padding: 7px 10px; color: var(--faint); }
+  .edit-trigger .glyph-slot { margin-top: 0; }
+  .edit-trigger-text { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .edit-clear { border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 9px; flex-shrink: 0; }
+  .edit-footer { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-footer-status { flex: 1; min-width: 0; color: var(--accent); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+  .edit-pill { border-radius: 999px; border: 1px solid; padding: 7px 12px; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
+  .edit-pill-secondary { background: var(--raised); border-color: var(--line2); color: var(--ink); font-weight: 500; }
+  .edit-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
-  .detail-menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
@@ -365,7 +392,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Resolve pricing table sync conflict</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-142</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">pricing</span></span><span class="cue cue-bad">Conflict</span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-142" title="Copy WEB-142"><span class="chip-text">WEB-142</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">pricing</span></span><span class="cue cue-bad">Conflict</span></div>
       <div class="row-age">2h</div>
     </div><div class="row">
       <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
@@ -373,7 +400,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Ship onboarding checklist</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-118</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">growth</span></span><span class="cue cue-warn">Due today</span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-118" title="Copy WEB-118"><span class="chip-text">WEB-118</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">growth</span></span><span class="cue cue-warn">Due today</span></div>
       <div class="row-age">3h</div>
     </div><div class="row">
       <span class="glyph-slot" aria-label="medium"><span class="pg-bars"><i style="height:5px;background:#aca69e;opacity:1"></i><i style="height:9px;background:#aca69e;opacity:1"></i><i style="height:12px;background:#aca69e;opacity:0.25"></i></span></span>
@@ -381,7 +408,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Refactor search indexer</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">API-79</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">search</span></span><span class="cue cue-warn">No activity for 9d</span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-79" title="Copy API-79"><span class="chip-text">API-79</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">search</span></span><span class="cue cue-warn">No activity for 9d</span></div>
       <div class="row-age">9d</div>
     </div><div class="row">
       <span class="glyph-slot" aria-label="urgent"><span class="pg-urgent"><i></i><i></i></span></span>
@@ -389,7 +416,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Approve migration for the orders table</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">API-87</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">backend</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-87" title="Copy API-87"><span class="chip-text">API-87</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">backend</span></span></div>
       <div class="row-age">12m</div>
     </div>
         </div><div class="group-section">
@@ -404,7 +431,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Add rate limiting to the upload endpoint</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">API-83</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span><span class="cue cue-good">Available since 2h</span><span class="chip"><span class="img-ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span class="chip-text">2</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-83" title="Copy API-83"><span class="chip-text">API-83</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">security</span></span><span class="cue cue-good">Available since 2h</span><span class="chip"><span class="img-ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span class="chip-text">2</span></span></div>
       <div class="row-age">2h</div>
     </div>
         </div><div class="group-section">
@@ -419,7 +446,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Build settings empty state</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-131</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">design</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-131" title="Copy WEB-131"><span class="chip-text">WEB-131</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">design</span></span></div>
       <div class="row-age">45m</div>
     </div><div class="row">
       <span class="glyph-slot" aria-label="high"><span class="pg-bars"><i style="height:5px;background:#d9851f;opacity:1"></i><i style="height:9px;background:#d9851f;opacity:1"></i><i style="height:12px;background:#d9851f;opacity:1"></i></span></span>
@@ -427,7 +454,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Fix flaky login test on Android</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">MOB-42</span></span><span class="chip"><span class="chip-dot" style="background:#ffcf57"></span><span class="chip-text">Mobile</span></span><span class="chip"><span class="chip-text chip-tag-text">quality</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy MOB-42" title="Copy MOB-42"><span class="chip-text">MOB-42</span></span><span class="chip"><span class="chip-dot" style="background:#ffcf57"></span><span class="chip-text">Mobile</span></span><span class="chip"><span class="chip-text chip-tag-text">quality</span></span></div>
       <div class="row-age">3h</div>
     </div>
         </div><div class="group-section">
@@ -442,7 +469,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Write API pagination guide</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">API-71</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">docs</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy API-71" title="Copy API-71"><span class="chip-text">API-71</span></span><span class="chip"><span class="chip-dot" style="background:#ff745c"></span><span class="chip-text">API Server</span></span><span class="chip"><span class="chip-text chip-tag-text">docs</span></span></div>
       <div class="row-age">5h</div>
     </div>
         </div><div class="group-section">
@@ -457,7 +484,7 @@
       <div class="row-title-col">
         <div class="title-line"><span class="row-title">Investigate slow dashboard load</span></div>
       </div>
-      <div class="row-chips"><span class="chip"><span class="chip-text">WEB-120</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">performance</span></span></div>
+      <div class="row-chips"><span class="chip chip-copy" role="button" aria-label="Copy WEB-120" title="Copy WEB-120"><span class="chip-text">WEB-120</span></span><span class="chip"><span class="chip-dot" style="background:#c78fff"></span><span class="chip-text">Web App</span></span><span class="chip"><span class="chip-text chip-tag-text">performance</span></span></div>
       <div class="row-age">30m</div>
     </div>
         </div></div>

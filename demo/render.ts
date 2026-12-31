@@ -458,8 +458,6 @@ const ICON_PATHS = {
     '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   settings:
     '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
-  copy:
-    '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   sparkles:
     '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
   fileText:
@@ -475,6 +473,8 @@ const ICON_PATHS = {
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   ellipsis:
     '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  pencil:
+    '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
 } as const;
 
 type IconName = keyof typeof ICON_PATHS;
@@ -602,7 +602,7 @@ function renderChips(
   const cues = buildRowCues(task, { nowSeconds, today });
   const imageCount = task.attachments.filter((item) => item.mediaType.startsWith("image/")).length;
   const parts: string[] = [];
-  parts.push(`<span class="chip"><span class="chip-text">${esc(task.ref)}</span></span>`);
+  parts.push(`<span class="chip chip-copy" role="button" aria-label="Copy ${esc(task.ref)}" title="Copy ${esc(task.ref)}"><span class="chip-text">${esc(task.ref)}</span></span>`);
   const projectName = task.project || task.projectKey;
   if (projectName.length > 0) {
     parts.push(
@@ -923,6 +923,69 @@ function attachmentArtwork(spec: AttachmentSpec, index: number) {
     </svg>`;
 }
 
+function renderEditForm(issue: AvenIssue, fx: AvenSnapshot) {
+  const project = fx.projects.find((item) => item.key === issue.projectKey);
+  const epic = issue.epicParent;
+  const availableValue =
+    issue.availableAt === null ? "" : issue.availableAt.slice(0, 10);
+  const availableCurrent =
+    issue.availableAt === null ? "From now" : formatDateLabel(issue.availableAt);
+  const dueCurrent = issue.dueOn === null ? "Set date" : formatDateLabel(issue.dueOn);
+  return `<div class="edit-overlay">
+      <div class="edit-scrim"></div>
+      <div class="edit-sheet" role="dialog" aria-label="Edit task">
+        <div class="edit-header">
+          <span class="edit-title">Edit task</span>
+          <span class="edit-ref">${esc(issue.ref)}</span>
+          <span class="edit-header-spacer"></span>
+          <span class="edit-close" role="button" aria-label="Close edit form">${icon("x", 15)}</span>
+        </div>
+        <div class="edit-body">
+          <div class="edit-field">
+            <div class="edit-label">Title</div>
+            <div class="edit-input">Add rate limiting to uploads</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Status</div>
+            <div class="edit-trigger">${statusGlyph(issue.status)}<span class="edit-trigger-text">${esc(STATUS_META[issue.status].label)}</span>${icon("chevronDown", 14)}</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Priority</div>
+            <div class="edit-trigger">${priorityGlyph(issue.priority)}<span class="edit-trigger-text">${esc(PRIORITY_META[issue.priority].label)}</span>${icon("chevronDown", 14)}</div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Project · Epic</div>
+            <div class="edit-pair">
+              <div class="edit-trigger"><span class="edit-dot" style="background:${projectColor(issue.projectKey, tokens.dark)}"></span><span class="edit-trigger-text">${esc(project?.name ?? issue.projectKey)}</span>${icon("chevronDown", 14)}</div>
+              <div class="edit-trigger"><span class="edit-dot" style="background:var(--accent)"></span><span class="edit-trigger-text">${esc(epic?.title ?? "No epic")}</span>${icon("chevronDown", 14)}</div>
+            </div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Available</div>
+            <div class="edit-helper">Current: ${esc(availableCurrent)}</div>
+            <div class="edit-pair">
+              <div class="edit-input edit-date-input">${esc(availableValue)}</div>
+              <span class="edit-clear">From now</span>
+            </div>
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Due</div>
+            <div class="edit-helper">Current: ${esc(dueCurrent)}</div>
+            <div class="edit-pair">
+              <div class="edit-input edit-date-input">tomorrow</div>
+              <span class="edit-clear">Clear</span>
+            </div>
+          </div>
+        </div>
+        <div class="edit-footer">
+          <span class="edit-footer-status">● 2 unsaved changes</span>
+          <span class="edit-pill edit-pill-secondary">Discard</span>
+          <span class="edit-pill edit-pill-primary">Save changes</span>
+        </div>
+      </div>
+    </div>`;
+}
+
 const DEMO_WORKSPACE_LABELS = ["frontend-work", "incident-triage", "ready-for-agent", "security"];
 
 function labelEditorContentHtml(
@@ -964,11 +1027,13 @@ function labelEditorContentHtml(
 function renderDetailPanel(
   task: Task,
   issue: AvenIssue,
+  fx: AvenSnapshot,
   nowSeconds: number,
   {
     detailMenu = false,
     statusPicker = false,
     priorityPicker = false,
+    editForm = false,
     compact = false,
     labelSheet = false,
     labelQuery = "",
@@ -976,6 +1041,7 @@ function renderDetailPanel(
     readonly detailMenu?: boolean;
     readonly statusPicker?: boolean;
     readonly priorityPicker?: boolean;
+    readonly editForm?: boolean;
     readonly compact?: boolean;
     readonly labelSheet?: boolean;
     readonly labelQuery?: string;
@@ -1160,8 +1226,6 @@ function renderDetailPanel(
   const detailMenuHtml = detailMenu
     ? `<div class="detail-more-menu" role="menu" aria-label="More actions">
         <div class="menu-item" role="menuitem" aria-label="Start agent"><span class="detail-menu-label">${icon("sparkles", 13)}<span class="menu-item-text">Start agent</span></span></div>
-        <div class="menu-item" role="menuitem" aria-label="Copy ref"><span class="detail-menu-label">${icon("copy", 13)}<span class="menu-item-text">Copy ref</span></span><span class="menu-item-count">${esc(issue.ref)}</span></div>
-        <div class="detail-menu-divider"></div>
         <div class="menu-item" role="menuitem" aria-label="Refresh task details"><span class="detail-menu-label">${icon("refresh", 13)}<span class="menu-item-text">Refresh</span></span></div>
       </div>`
     : "";
@@ -1213,6 +1277,11 @@ function renderDetailPanel(
           ${dates}
         </div>
       </div>
+      ${
+        editForm
+          ? renderEditForm(issue, fx)
+          : `<span class="detail-fab" role="button" aria-label="Edit task">${icon("pencil", 20)}</span>`
+      }
     </div>${compactLabelSheet}`;
 }
 
@@ -1294,6 +1363,7 @@ export interface ScreenSpec {
   readonly detailMenu?: boolean;
   readonly statusPicker?: boolean;
   readonly priorityPicker?: boolean;
+  readonly editForm?: boolean;
   readonly compact?: boolean;
   readonly labelSheet?: boolean;
   readonly labelQuery?: string;
@@ -1374,9 +1444,11 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
     return `<div class="${compactClass}">${renderDetailPanel(
       selectedTask,
       issueForSelected,
+      fx,
       nowSeconds,
       {
         compact: true,
+        editForm: spec.editForm ?? false,
         labelSheet: spec.labelSheet ?? false,
         labelQuery: spec.labelQuery ?? "",
       },
@@ -1385,11 +1457,21 @@ export function renderScreen(fx: AvenSnapshot, spec: ScreenSpec = {}) {
   const detailHtml =
     selectedTask === null || issueForSelected === null
       ? ""
-      : renderDetailPanel(selectedTask, issueForSelected, nowSeconds, {
-          detailMenu: spec.detailMenu ?? false,
-          statusPicker: spec.statusPicker ?? false,
-          priorityPicker: spec.priorityPicker ?? false,
-        });
+      : renderDetailPanel(
+          selectedTask,
+          issueForSelected,
+          fx,
+          nowSeconds,
+          {
+            detailMenu: spec.detailMenu ?? false,
+            statusPicker: spec.statusPicker ?? false,
+            priorityPicker: spec.priorityPicker ?? false,
+            editForm: spec.editForm ?? false,
+            compact: spec.compact ?? false,
+            labelSheet: spec.labelSheet ?? false,
+            labelQuery: spec.labelQuery ?? "",
+          },
+        );
 
   const launchTask =
     spec.launchRef === null || spec.launchRef === undefined
@@ -1493,13 +1575,13 @@ function screenCss() {
   .toolbar { background: var(--page); border-bottom: 1px solid var(--line); z-index: 60; flex-shrink: 0; }
   .tabs-row { display: flex; align-items: flex-end; gap: 12px; padding: 4px 18px 0; min-width: 0; }
   .tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; flex-wrap: wrap; }
-  .tab { display: flex; align-items: center; gap: 6px; padding: 8px 7px 9px; border-bottom: 2px solid transparent; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 10px 7px 11px; border-bottom: 2px solid transparent; }
   .tab-active { border-bottom-color: var(--accent); }
   .tab-text { color: var(--muted); font-size: 12.5px; line-height: 16px; font-weight: 500; }
   .tab-text.active { color: var(--ink); font-weight: 600; }
   .tab-count { font-family: var(--mono); font-size: 9.5px; line-height: 13px; font-weight: 500; color: var(--muted); background: var(--raised); border-radius: 999px; padding: 1px 5px; min-width: 18px; text-align: center; overflow: hidden; }
   .tab-count.active { background: var(--tint); color: var(--accent); }
-  .more-wrap { position: relative; padding-bottom: 4px; display: flex; align-items: center; justify-content: center; }
+  .more-wrap { position: relative; padding-bottom: 7px; display: flex; align-items: center; justify-content: center; }
   .more-button { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
   .more-menu { position: absolute; top: 34px; left: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
   .more-section { padding-bottom: 2px; }
@@ -1511,7 +1593,7 @@ function screenCss() {
   .menu-item-text.selected { color: var(--ink); font-weight: 600; }
   .menu-item-count { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; }
   .menu-check { color: var(--accent); font-size: 12px; line-height: 14px; }
-  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 5px; }
+  .filter-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-bottom: 7px; }
   .dropdown-wrap { position: relative; }
   .control-button { height: 28px; border-radius: 7px; border: 1px solid var(--line2); background: var(--panel); padding: 0 9px; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .control-button svg { color: var(--faint); flex-shrink: 0; }
@@ -1563,6 +1645,8 @@ function screenCss() {
   .row-title-closed { color: var(--muted); }
   .row-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding-top: 2px; flex-shrink: 0; max-width: 48%; }
   .chip { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line2); background: transparent; flex-shrink: 0; }
+  .chip-copy { cursor: pointer; }
+  .chip-copy:active { opacity: 0.65; }
   .chip-text { color: var(--muted); font-size: 10.5px; line-height: 13px; font-weight: 500; white-space: nowrap; }
   .chip-tag-text { color: var(--faint); }
   .chip-dot { width: 7px; height: 7px; border-radius: 3.5px; flex-shrink: 0; }
@@ -1626,9 +1710,34 @@ function screenCss() {
   .status-option-hint, .priority-option-hint { color: var(--faint); font-size: 10.5px; line-height: 14px; }
   .status-option-check, .priority-option-check { margin-left: 4px; display: grid; place-items: center; }
   .detail-more-menu { position: absolute; top: 34px; right: 0; min-width: 196px; background: var(--pop); border: 1px solid var(--line); border-radius: 9px; padding: 4px; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .detail-fab { position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 26px; background: var(--fill); border: 1px solid var(--fill-top); color: var(--on-fill); display: grid; place-items: center; z-index: 84; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .edit-overlay { position: absolute; inset: 0; z-index: 95; }
+  .edit-scrim { position: absolute; inset: 0; background: var(--shade); }
+  .edit-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 24px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .edit-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-title { color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .edit-ref { color: var(--body); font-family: var(--mono); font-size: 10.5px; line-height: 14px; font-weight: 500; }
+  .edit-header-spacer { flex: 1; min-width: 4px; }
+  .edit-close { width: 32px; height: 32px; display: grid; place-items: center; color: var(--body); }
+  .edit-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .edit-field { display: flex; flex-direction: column; gap: 6px; }
+  .edit-label { color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; }
+  .edit-helper { color: var(--faint); font-size: 11px; line-height: 15px; }
+  .edit-input { min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 12.5px; line-height: 17px; padding: 8px 10px; display: flex; align-items: center; }
+  .edit-pair { display: flex; align-items: center; gap: 6px; }
+  .edit-pair > .edit-trigger, .edit-date-input { flex: 1; min-width: 0; }
+  .edit-trigger { display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid var(--line2); border-radius: 8px; background: var(--page); padding: 7px 10px; color: var(--faint); }
+  .edit-trigger .glyph-slot { margin-top: 0; }
+  .edit-trigger-text { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .edit-clear { border: 1px solid var(--line2); border-radius: 8px; background: var(--raised); color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; padding: 9px; flex-shrink: 0; }
+  .edit-footer { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--page); flex-shrink: 0; }
+  .edit-footer-status { flex: 1; min-width: 0; color: var(--accent); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+  .edit-pill { border-radius: 999px; border: 1px solid; padding: 7px 12px; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
+  .edit-pill-secondary { background: var(--raised); border-color: var(--line2); color: var(--ink); font-weight: 500; }
+  .edit-pill-primary { background: var(--fill); border-color: var(--fill-top); color: var(--on-fill); font-weight: 600; }
   .detail-menu-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .detail-menu-label svg { color: var(--muted); flex-shrink: 0; }
-  .detail-menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
   .detail-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .detail-body { padding: 15px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
   .detail-top { display: flex; flex-direction: column; gap: 7px; }
@@ -1731,6 +1840,72 @@ function screenCss() {
   .launch-footer-spacer { flex: 1; min-width: 4px; }
   .launch-cancel { border: 1px solid var(--line2); border-radius: 7px; padding: 7px 11px; color: var(--body); font-size: 11.5px; line-height: 15px; font-weight: 500; }
   .launch-primary { display: flex; align-items: center; gap: 6px; background: var(--fill); border: 1px solid var(--fill-top); border-radius: 7px; padding: 7px 11px; color: var(--on-fill); font-size: 11.5px; line-height: 15px; font-weight: 600; }
+`;
+}
+
+function detailScreenCss() {
+  return `
+  body { margin: 0; background: #0a0b0d; }
+  .detail-mode { display: flex; justify-content: center; }
+  .screen.detail-compact { width: 390px; height: 844px; }
+  .screen.detail-wide { width: 1280px; height: 900px; }
+  .screen.detail-compact .detail-scrim { display: none; }
+  .screen.detail-compact .detail-panel { left: 0; width: auto; border-left: 0; box-shadow: none; }
+  .screen.detail-compact .detail-resize-handle { display: none; }
+`;
+}
+
+export function renderDetailPage(fx: AvenSnapshot = fixture) {
+  const issue = { ...issueFixture, notes: [], related: [] };
+  const compact = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    compact: true,
+    className: "detail-compact",
+  });
+  const wide = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    className: "detail-wide",
+  });
+  const edit = renderScreen(fx, {
+    selectedRef: "API-83",
+    issue,
+    editForm: true,
+    className: "detail-wide",
+  });
+  const modes = [
+    { id: "compact", screen: compact },
+    { id: "wide", screen: wide },
+    { id: "edit", screen: edit },
+  ];
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aven — detail panel</title>
+<style>
+${screenCss()}
+${detailScreenCss()}
+</style>
+</head>
+<body>
+${modes
+  .map(
+    (mode) => `<div class="detail-mode" data-mode="${mode.id}">
+  ${mode.screen}
+</div>`,
+  )
+  .join("\n")}
+<script>
+  const mode = new URLSearchParams(location.search).get("mode") ?? "wide";
+  document.querySelectorAll(".detail-mode").forEach((element) => {
+    if (element.dataset.mode !== mode) element.remove();
+  });
+</script>
+</body>
+</html>
 `;
 }
 
@@ -1850,7 +2025,7 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
     {
       id: "detail-menu",
       headline: "Rare actions, one click away",
-      sub: "The overflow menu keeps Start agent, Copy ref, and Refresh off the reading surface.",
+      sub: "The overflow menu keeps Start agent and Refresh off the reading surface.",
       screen: renderScreen(fx, {
         view: "ready",
         group: "queue",
@@ -1930,6 +2105,20 @@ export function renderCataloguePage(fx: AvenSnapshot = fixture) {
           className: "catalogue",
         },
       ),
+    },
+    {
+      id: "edit-form",
+      headline: "Edit mode: one form, one save",
+      sub: "The pencil FAB opens every field at once; only changed fields save in one batched edit.",
+      screen: renderScreen(fx, {
+        view: "ready",
+        group: "queue",
+        sort: "queue",
+        selectedRef: "API-83",
+        issue: { ...issueFixture, notes: [], related: [] },
+        editForm: true,
+        className: "catalogue",
+      }),
     },
     {
       id: "start-agent",
@@ -2016,6 +2205,7 @@ async function main() {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   await writeFile(path.join(dir, "aven-demo.html"), renderDemoPage());
   await writeFile(path.join(dir, "catalogue.html"), renderCataloguePage());
+  await writeFile(path.join(dir, "detail.html"), renderDetailPage());
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
