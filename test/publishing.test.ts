@@ -22,6 +22,7 @@ describe("publishing metadata", () => {
     media?: string[];
   };
   const pkg = JSON.parse(read("package.json")) as {
+    name?: string;
     description?: string;
     files?: string[];
     license?: string;
@@ -34,6 +35,7 @@ describe("publishing metadata", () => {
     assert.equal(typeof manifest.description, "string");
     assert.ok((manifest.description ?? "").length > 0, "manifest description is set");
     assert.equal(manifest.description, pkg.description);
+    assert.equal(pkg.name, "@rstacruz/paseo-aven");
     assert.equal(manifest.icon, "assets/icon.png");
     assert.equal(pkg.license, "MIT");
     assert.ok(pkg.repository?.url?.includes("paseo-plugin-aven"), "repository points at the GitHub repo");
@@ -56,7 +58,7 @@ describe("publishing metadata", () => {
   });
 
   it("includes docs and assets in the published files", () => {
-    for (const entry of ["paseo-plugin.json", "README.md", "OVERVIEW.md", "OVERVIEW.*.md", "assets/"]) {
+    for (const entry of ["paseo-plugin.json", "README.md", "CHANGELOG.md", "OVERVIEW.md", "OVERVIEW.*.md", "assets/", "demo/aven-demo.png"]) {
       assert.ok(pkg.files?.includes(entry), `package files include ${entry}`);
     }
   });

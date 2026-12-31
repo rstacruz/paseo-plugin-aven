@@ -1,5 +1,5 @@
 {
-  "name": "paseo-aven",
+  "name": "@rstacruz/paseo-aven",
   "version": "0.1.0",
   "description": "Browse Aven tasks in Paseo: views, queue bands, project filter, task details, and Start agent",
   "license": "MIT",
@@ -12,6 +12,8 @@
     "OVERVIEW.md",
     "OVERVIEW.*.md",
     "README.md",
+    "CHANGELOG.md",
+    "demo/aven-demo.png",
     "index.client.ts",
     "index.client.tsx",
     "index.server.ts",

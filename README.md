@@ -12,7 +12,11 @@ See [OVERVIEW.md](OVERVIEW.md) for full behavior.
 
 ## Install
 
-Install from git, then open **Aven** in the sidebar or run **Aven: Open tasks** from the Command Center.
+Install from npm (or from git), then open **Aven** in the sidebar or run **Aven: Open tasks** from the Command Center.
+
+```bash
+paseo plugin add npm:@rstacruz/paseo-aven
+```
 
 ```bash
 paseo plugin add git:rstacruz/paseo-plugin-aven
