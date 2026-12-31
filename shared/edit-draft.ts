@@ -59,7 +59,7 @@ export function diffEditDraft(issue: AvenIssue, draft: EditDraft) {
   return Object.keys(patch).length === 0 ? null : patch;
 }
 
-/** Counts dirty fields; Project and Epic count as one */
+/** Counts dirty fields; project and epic changes count as one */
 export function countEditDraftChanges(issue: AvenIssue, draft: EditDraft) {
   let count = 0;
   if (draft.title.trim() !== issue.title.trim()) count += 1;
