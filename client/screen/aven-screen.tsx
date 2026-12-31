@@ -109,9 +109,6 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
   const rememberIssue = useCallback((issue: AvenIssue) => {
     detailCacheRef.current.set(issue.ref, issue);
   }, []);
-  const handleWritingChange = useCallback((writing: boolean) => {
-    writingRef.current = writing;
-  }, []);
 
   const closeDetail = useCallback(() => setSelectedRef(null), []);
   const closeLaunch = useCallback(() => setLaunchTask(null), []);
@@ -244,6 +241,14 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     [closedDays, fetchSnapshot, workspace],
   );
 
+  const handleWritingChange = useCallback(
+    (writing: boolean) => {
+      writingRef.current = writing;
+      if (!writing && mountedRef.current) void load(true, false);
+    },
+    [load],
+  );
+
   useEffect(() => {
     if (!settingsSettled) return;
     void load(false, false);
@@ -345,24 +350,20 @@ function AvenScreen({ theme, layout, openScreen, host, navigation }: PluginScree
     if (selectedTask !== null) setLaunchTask(selectedTask);
   }, [selectedTask]);
 
-  const handleIssueChanged = useCallback(
-    (issue: AvenIssue) => {
-      detailCacheRef.current.set(issue.ref, issue);
-      setSnapshot((current) => {
-        if (current === null) return current;
-        const existing = current.tasks.find((task) => task.ref === issue.ref);
-        if (existing === undefined || existing.status === issue.status) return current;
-        return {
-          ...current,
-          tasks: current.tasks.map((task) =>
-            task.ref === issue.ref ? { ...task, status: issue.status } : task,
-          ),
-        };
-      });
-      void load(true, false);
-    },
-    [load],
-  );
+  const handleIssueChanged = useCallback((issue: AvenIssue) => {
+    detailCacheRef.current.set(issue.ref, issue);
+    setSnapshot((current) => {
+      if (current === null) return current;
+      const existing = current.tasks.find((task) => task.ref === issue.ref);
+      if (existing === undefined || existing.status === issue.status) return current;
+      return {
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task.ref === issue.ref ? { ...task, status: issue.status } : task,
+        ),
+      };
+    });
+  }, []);
 
   const asOf = formatAsOf(snapshot?.generatedAt ?? null, nowMs);
   const hasFilters =

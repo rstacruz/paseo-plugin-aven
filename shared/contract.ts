@@ -259,7 +259,7 @@ export const avenEditInputSchema = avenIssueInputSchema.extend({
 export type AvenEditInput = z.output<typeof avenEditInputSchema>;
 
 export const avenEditOutputSchema = z.object({
-  issue: avenIssueSchema,
+  issue: avenIssueSchema.nullable(),
   applied: avenIssuePatchSchema,
 });
 export type AvenEditOutput = z.output<typeof avenEditOutputSchema>;

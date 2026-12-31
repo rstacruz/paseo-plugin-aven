@@ -6,7 +6,7 @@ import { AvenError, runAven, type RunAvenOptions } from "./run";
 export type EditIssueResult =
   | {
       readonly ok: true;
-      readonly issue: IssueDetail;
+      readonly issue: IssueDetail | null;
       readonly applied: AvenIssuePatch;
     }
   | { readonly ok: false; readonly error: AvenError };
@@ -96,6 +96,9 @@ export async function editIssue(
     timeoutMs: options.timeoutMs,
     workspace,
   });
-  if (!refreshed.ok) return { ok: false, error: refreshed.error };
-  return { ok: true, issue: refreshed.issue, applied: { status: patch.status } };
+  return {
+    ok: true,
+    issue: refreshed.ok ? refreshed.issue : null,
+    applied: { status: patch.status },
+  };
 }

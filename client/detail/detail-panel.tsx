@@ -197,13 +197,14 @@ export function AvenDetailPanel({
       try {
         const result = await saveIssue(input);
         if (!mountedRef.current) return;
-        issueRef.current = result.issue;
-        setIssue(result.issue);
-        onIssueLoadedRef.current(result.issue);
+        const refreshed = result.issue ?? { ...currentIssue, status: target };
+        issueRef.current = refreshed;
+        setIssue(refreshed);
+        onIssueLoadedRef.current(refreshed);
         pendingStatusRef.current = null;
         setPendingStatus(null);
         toast.show(`Moved to ${statusLabel(target)}`, { variant: "success" });
-        onIssueChangedRef.current?.(result.issue);
+        onIssueChangedRef.current?.(refreshed);
       } catch (reason) {
         if (!mountedRef.current) return;
         pendingStatusRef.current = null;
@@ -316,9 +317,8 @@ export function AvenDetailPanel({
   );
 
   const panelWidth = compact ? null : panelWidthFor(localFraction, containerWidth);
-  const busy = loading || refreshing;
-  const statusDisabled =
-    issue === null || busy || error !== null || pendingStatus !== null;
+  const busy = loading || refreshing || pendingStatus !== null;
+  const statusDisabled = issue === null || busy || error !== null;
   const displayedStatus = pendingStatus ?? issue?.status ?? task.status;
 
   return (

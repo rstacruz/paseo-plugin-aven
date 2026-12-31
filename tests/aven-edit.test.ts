@@ -77,8 +77,12 @@ describe("aven edit contract", () => {
   it("validates the output shape with the refreshed issue and applied patch", () => {
     const issue = avenIssueSchema.parse(mapIssueDetail(rawShow));
     const parsed = avenEditOutputSchema.parse({ issue, applied: { status: "active" } });
-    assert.equal(parsed.issue.ref, "HOM-A3F9");
+    assert.equal(parsed.issue?.ref, "HOM-A3F9");
     assert.deepEqual(parsed.applied, { status: "active" });
+    assert.equal(
+      avenEditOutputSchema.parse({ issue: null, applied: { status: "done" } }).issue,
+      null,
+    );
     assert.throws(() => avenEditOutputSchema.parse({ issue, applied: {} }));
   });
 });
@@ -93,7 +97,7 @@ describe("aven edit runner", () => {
     );
     assert.equal(result.ok, true);
     if (!result.ok) return;
-    assert.equal(result.issue.status, "active");
+    assert.equal(result.issue?.status, "active");
     assert.deepEqual(result.applied, { status: "active" });
 
     const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
@@ -121,7 +125,7 @@ describe("aven edit runner", () => {
     const result = await editIssue("HOM-A3F9", { status: "done" }, { env: setup.env });
     assert.equal(result.ok, true);
     if (!result.ok) return;
-    assert.equal(result.issue.status, "done");
+    assert.equal(result.issue?.status, "done");
     const editArgs = JSON.parse(await readFile(setup.editArgsPath, "utf8")) as string[];
     assert.deepEqual(editArgs, ["edit", "HOM-A3F9", "--status", "done"]);
     const showArgs = JSON.parse(await readFile(setup.argsPath, "utf8")) as string[];
@@ -174,7 +178,7 @@ describe("aven edit runner", () => {
     }
   });
 
-  it("preserves CLI failures, maps timeouts, and reports refresh failures", async () => {
+  it("preserves CLI failures, maps timeouts, and keeps the edit when refresh fails", async () => {
     const failed = await editIssue(
       "HOM-A3F9",
       { status: "active" },
@@ -200,17 +204,15 @@ describe("aven edit runner", () => {
     }
     assert.ok(Date.now() - started < 5000, "timed out promptly");
 
-    const stale = await editIssue(
+    const unrefreshed = await editIssue(
       "HOM-A3F9",
       { status: "active" },
       { env: envForEdit({ showMode: "fail" }).env },
     );
-    assert.equal(stale.ok, false);
-    if (!stale.ok) {
-      assert.equal(stale.error.code, "exit");
-      assert.equal(stale.error.exitCode, 4);
-      assert.match(stale.error.stderr ?? "", /show-failed/);
-    }
+    assert.equal(unrefreshed.ok, true);
+    if (!unrefreshed.ok) return;
+    assert.equal(unrefreshed.issue, null);
+    assert.deepEqual(unrefreshed.applied, { status: "active" });
   });
 
   it("registers and serves the aven.edit handler", async () => {
@@ -252,8 +254,8 @@ describe("aven edit runner", () => {
       const result = (await handler({
         ref: "HOM-A3F9",
         patch: { status: "active" },
-      })) as { issue: { status: string }; applied: { status: string } };
-      assert.equal(result.issue.status, "active");
+      })) as { issue: { status: string } | null; applied: { status: string } };
+      assert.equal(result.issue?.status, "active");
       assert.equal(result.applied.status, "active");
 
       process.env.FAKE_AVEN_EDIT_MODE = "conflict";
