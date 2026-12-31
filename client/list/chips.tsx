@@ -1,10 +1,11 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { Task } from "../../shared/types";
 import type { EpicRollup } from "../../shared/views";
 import { createAvenStyles } from "../theme/styles";
 import { avenTokens, projectColor } from "../theme/tokens";
+import { useCopyRef } from "../use-copy-ref";
 import { ImageGlyph } from "./glyphs";
 import type { RowCue } from "./row-cues";
 
@@ -27,6 +28,7 @@ export function TaskChips({
 }: TaskChipsProps) {
   const styles = useMemo(() => createAvenStyles(theme, compact), [theme, compact]);
   const tokens = useMemo(() => avenTokens(theme), [theme]);
+  const copyRef = useCopyRef();
   const projectName = task.project || task.projectKey;
   const visibleLabels = task.labels.slice(0, 2);
   const extraLabels = task.labels.slice(2);
@@ -34,9 +36,23 @@ export function TaskChips({
 
   return (
     <>
-      <View style={styles.chip}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Copy ${task.ref}`}
+        accessibilityHint="Copies the task ID to the clipboard"
+        hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+        onPress={(event) => {
+          event.stopPropagation();
+          copyRef(task.ref);
+        }}
+        style={({ pressed }) => [
+          styles.chip,
+          styles.chipCopy,
+          pressed && styles.chipCopyPressed,
+        ]}
+      >
         <Text style={styles.chipText}>{task.ref}</Text>
-      </View>
+      </Pressable>
       {projectName.length > 0 ? (
         <View style={styles.chip} accessibilityLabel={`Project ${projectName}`}>
           <View

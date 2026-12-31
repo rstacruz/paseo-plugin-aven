@@ -92,7 +92,7 @@ describe("Aven demo", () => {
     for (const label of ["Metadata", "Links", "Description", "Dependencies", "Notes", "Related", "Attachments", "Dates"]) {
       assert.ok(detailBody.includes(label), `detail body is missing section: ${label}`);
     }
-    for (const label of ["More actions", "Start agent", "Copy ref", "Refresh"]) {
+    for (const label of ["More actions", "Start agent", "Refresh"]) {
       assert.ok(detailHeader.includes(label), `detail header is missing label: ${label}`);
     }
     const fullDetail = renderScreen(fixture, {
@@ -127,11 +127,11 @@ describe("Aven demo", () => {
     assert.ok(open.includes("detail-more-menu"), "open detail renders the menu");
     assert.ok(open.includes("detail-ref-text"), "detail shows the ref as plain mono text");
     assert.ok(!open.includes("detail-ref-chip"), "detail has no ref chip");
-    for (const label of ["Start agent", "Copy ref", "Refresh"]) {
+    for (const label of ["Start agent", "Refresh"]) {
       assert.ok(open.includes(label), `detail menu is missing: ${label}`);
     }
+    assert.ok(!open.includes("Copy ref"), "detail menu has no Copy ref item");
     assert.ok(open.includes('aria-label="More actions"'), "menu button has an accessible label");
-    assert.ok(open.includes('<span class="menu-item-count">API-83</span>'), "Copy ref shows the ref hint");
   });
 
   it("renders the tappable priority glyph and opens the priority picker", () => {
@@ -217,6 +217,14 @@ describe("Aven demo", () => {
     assert.ok(catalogue.includes("Claude · Sonnet 5.5"), "catalogue shows the model picker chip");
     assert.ok(catalogue.includes("Extended thinking"), "catalogue shows the thinking chip");
     assert.ok(catalogue.includes("Work on API-83 Add rate limiting to the upload endpoint."), "catalogue renders the prompt template");
+  });
+
+  it("makes task ref chips copy the ref without opening the row", () => {
+    const chips = source("client/list/chips.tsx");
+    assert.ok(chips.includes("useCopyRef"), "ref chip copies through the clipboard helper");
+    assert.ok(chips.includes("event.stopPropagation()"), "ref chip stops the row press");
+    assert.ok(chips.includes("accessibilityLabel={`Copy ${task.ref}`}"), "ref chip names the copy action");
+    assert.ok(demo.includes('aria-label="Copy WEB-142"'), "demo marks the ref chip as a copy control");
   });
 
   it("keeps fixture contents generic", () => {

@@ -44,7 +44,7 @@ Start agent matches the Aven project to Paseo projects. Edit the prompt, choose 
 
 - Ready shows unblocked available work excluding Backlog and epics; Queue shows available open work grouped by queue bands; Backlog shows non-epic work saved for later; Inbox shows captured tasks not yet decided.
 - Group by queue, epic, status, priority, project, or none. Sort by queue order, priority, due date, availability, created, updated, project, or title.
-- Rows show priority and status glyphs, ref, project, labels, reason cues, epic progress, image count, and relative age. Collapse groups to focus.
+- Rows show priority and status glyphs, ref, project, labels, reason cues, epic progress, image count, and relative age. Click the ref chip to copy its ID. Collapse groups to focus.
 - Compact layouts move chips below the title and keep age on the title line.
 
 ## Task detail
